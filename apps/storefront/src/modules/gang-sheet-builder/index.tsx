@@ -128,7 +128,7 @@ export default function GangSheetBuilder({
 }) {
   const { t } = useTranslation()
   const [rule, setRule] = useState<DtfPricingRule | null>(null)
-  const [unit, setUnit] = useState<DtfDimensionUnit>("in")
+  const [unit, setUnit] = useState<DtfDimensionUnit>(countryCode === "tr" ? "cm" : "in")
   const [sheetLengthIn, setSheetLengthIn] = useState<number>(24)
   const [quantity, setQuantity] = useState<number>(1)
   const [artworks, setArtworks] = useState<UploadedSheetArtwork[]>([])
@@ -176,7 +176,7 @@ export default function GangSheetBuilder({
 
   useEffect(() => {
     let active = true
-    fetchDtfCatalog()
+    fetchDtfCatalog(countryCode)
       .then((catalog) => {
         if (!active || !catalog) return
         setRule(catalog.pricingRule)
@@ -187,11 +187,14 @@ export default function GangSheetBuilder({
     return () => {
       active = false
     }
-  }, [])
+  }, [countryCode])
 
   useEffect(() => {
     let active = true
+    setQuote(null)
+    setSavedSheet(null)
     requestServerDtfQuote({
+          countryCode,
       productType: "gang_sheet",
       unit: "in",
       width: sheetWidthIn,
@@ -208,7 +211,7 @@ export default function GangSheetBuilder({
     return () => {
       active = false
     }
-  }, [sheetWidthIn, sheetLengthIn, quantity])
+  }, [sheetWidthIn, sheetLengthIn, quantity, countryCode])
 
   const commitItems = useCallback(
     (nextItems: GangSheetCanvasItem[], pushToHistory = true) => {
@@ -636,6 +639,7 @@ export default function GangSheetBuilder({
           targetDpi,
         })
         const saved = await saveDtfGangSheet({
+          countryCode,
           productHandle: "dtf-gang-sheet",
           sheetWidthIn,
           sheetLengthIn,
@@ -712,7 +716,7 @@ export default function GangSheetBuilder({
   return (
     <section
       data-testid="gang-sheet-builder-page"
-      className="min-h-screen bg-brand-cream-light text-brand-anthracite py-8 px-4 sm:px-8"
+      className="min-h-screen bg-brand-cream-light text-brand-anthracite py-4 px-3 sm:px-5"
     >
       <input
         ref={fileInputRef}
@@ -761,14 +765,14 @@ export default function GangSheetBuilder({
               data-testid="gang-sheet-live-price"
               className="text-lg font-extrabold"
             >
-              {quote ? `${quote.subtotalFormatted} USD` : t("content052")}
+              {quote ? `${quote.subtotalFormatted} ${quote.currencyCode}` : t("content052")}
             </strong>
           </div>
         </div>
       </div>
 
       {/* Main 3-Column Builder Grid */}
-      <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* LEFT COLUMN: Sheet Config & Multi-Image Upload Library */}
         <aside className="lg:col-span-3 flex flex-col gap-4">
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3.5">
@@ -1504,14 +1508,14 @@ export default function GangSheetBuilder({
                   onClick={() => void handleExportTransparentPng()}
                   className="rounded-lg border border-brand-gold bg-brand-white py-2 text-[11px] font-bold text-brand-anthracite disabled:opacity-40"
                 >
-                  300-DPI PNG ↗
+                  PNG ↗
                 </button>
               </div>
 
               <button
                 type="button"
                 data-testid="gang-save-server"
-                disabled={!items.length || !validation.isValid || busy}
+                disabled={!rule || !quote || !items.length || !validation.isValid || busy}
                 onClick={() => void persistGangSheetOnServer()}
                 className="w-full rounded-lg border border-brand-anthracite bg-brand-white py-2 text-xs font-bold text-brand-anthracite hover:bg-brand-cream disabled:opacity-40"
               >
@@ -1521,14 +1525,14 @@ export default function GangSheetBuilder({
               <button
                 type="button"
                 data-testid="gang-add-to-cart"
-                disabled={!items.length || !validation.isValid || busy}
+                disabled={!rule || !quote || !items.length || !validation.isValid || busy}
                 onClick={() => void handleAddGangSheetToCart()}
                 className="w-full rounded-lg border border-brand-gold bg-brand-anthracite hover:bg-brand-brown py-3 text-xs font-extrabold text-brand-cream-light shadow-md disabled:opacity-40"
               >
                 {busy
                   ? t("content061")
                   : `${t("gangAdd")} · ${
-                      quote ? `${quote.subtotalFormatted} USD` : "…"
+                      quote ? `${quote.subtotalFormatted} ${quote.currencyCode}` : "…"
                     }`}
               </button>
             </div>

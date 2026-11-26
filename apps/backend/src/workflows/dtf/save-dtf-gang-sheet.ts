@@ -10,7 +10,7 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule, resolveDtfCurrency } from "../../modules/dtf_commerce/regional-pricing"
 import {
   validateGangSheetLayout,
   type GangSheetItemPlacement,
@@ -22,6 +22,8 @@ import {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface SaveDtfGangSheetWorkflowInput {
+  customerId?: string
+  countryCode?: string
   productHandle?: string
   sheetWidthIn?: number
   sheetLengthIn: number
@@ -44,13 +46,7 @@ const saveDtfGangSheetStep = createStep(
       DTF_COMMERCE_MODULE
     )
 
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const rule = await loadRegionalDtfRule(dtfService, resolveDtfCurrency(input.countryCode), input.customerId)
 
     const sheetWidthIn = input.sheetWidthIn || rule.gang_sheet_width_in
     if (Math.abs(sheetWidthIn - rule.gang_sheet_width_in) > 0.05) {

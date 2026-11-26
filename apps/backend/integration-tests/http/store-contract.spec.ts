@@ -492,10 +492,14 @@ medusaIntegrationTestRunner({
       expect(mockupRes.status).toBe(200)
       expect(mockupRes.headers["content-type"]).toContain("image/png")
 
+      // A signed USD quote must not be interpreted as TRY in a Turkish cart.
+      const turkeyCart = await api.post("/store/carts", { region_id: regionId }, { headers })
+      await expect(api.post("/store/dtf/cart", { cartId: turkeyCart.data.cart.id, variantId, productType: "custom_dtf", unit: "in", width: 10, height: 11, quantity: 5, designAssetId: assetId, quoteSignature: created.data.quoteSignature }, { headers })).rejects.toMatchObject({ response: { status: 400 } })
+      const { result: [usdRegion] } = await createRegionsWorkflow(getContainer()).run({ input: { regions: [{ name: "DTF US", currency_code: "usd", countries: ["us"] }] } })
       // 5. Adds verified DTF transfer to Medusa cart and rejects tampered dimensions
       const cartRes = await api.post(
         "/store/carts",
-        { region_id: regionId },
+        { region_id: usdRegion.id },
         { headers },
       )
       const cartId = cartRes.data.cart.id

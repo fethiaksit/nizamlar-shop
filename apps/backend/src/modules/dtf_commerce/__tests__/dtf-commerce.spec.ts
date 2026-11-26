@@ -16,6 +16,14 @@ moduleIntegrationTestRunner<DtfCommerceModuleService>({
   dbName: integrationDatabaseName,
   resolve: path.resolve(__dirname, ".."),
   testSuite: ({ service }) => {
+    it("persists dealer approval independently of customer-writable metadata", async () => {
+      const row = await service.createDtfDealerApplications({ customer_id: "cus_phase07", company_name: "Test print shop", monthly_meters: 15, note: "Test" })
+      expect(row.status).toBe("pending")
+      const approved = await service.updateDtfDealerApplications({ id: row.id, status: "approved", pricing_rule_code: "dealer_test" })
+      expect(approved.status).toBe("approved")
+      const [found] = await service.listDtfDealerApplications({ customer_id: "cus_phase07", status: "approved" })
+      expect(found.pricing_rule_code).toBe("dealer_test")
+    })
     it("persists USD DTF pricing rules and all four DTF transfer product specs", async () => {
       const rule = await service.createDtfPricingRules({
         code: "us_test_v1",

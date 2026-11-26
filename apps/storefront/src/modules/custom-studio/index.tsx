@@ -353,6 +353,7 @@ export default function CustomPrintStudio({
     if (!isDtfTransferStudio) return
     let active = true
     requestServerDtfQuote({
+          countryCode,
       productType: "custom_dtf",
       unit: dtfUnit,
       width: dtfWidth,

@@ -8,6 +8,7 @@ export const DtfProductTypeEnum = z.enum([
 ])
 
 export const DtfQuoteRequestSchema = z.object({
+  countryCode: z.enum(["tr", "us"]).default("us"),
   productType: DtfProductTypeEnum,
   productHandle: z.string().min(1).max(160).optional(),
   unit: z.enum(["in", "cm"]).default("in"),
@@ -20,6 +21,9 @@ export const DtfQuoteRequestSchema = z.object({
 })
 
 export const UpsertDtfPricingRuleSchema = z.object({
+  audience: z.enum(["retail", "dealer"]).default("retail"),
+  country_code: z.enum(["tr", "us"]).default("us"),
+  meter_tiers: z.array(z.object({ min_meters: z.number().min(0), price_per_meter_cents: z.number().int().positive() })).optional(),
   code: z.string().min(2).max(80),
   rate_per_sq_inch_cents: z.number().int().positive(),
   min_transfer_unit_cents: z.number().int().positive(),
@@ -41,7 +45,7 @@ export const UpsertDtfPricingRuleSchema = z.object({
         label: z.string().max(120).optional(),
       })
     )
-    .min(1),
+    .min(0),
   quantity_tiers: z.array(
     z.object({
       min_qty: z.number().int().min(1),
@@ -86,6 +90,7 @@ export const DtfAddToCartSchema = z.object({
 })
 
 export const CreateDtfDesignAssetSchema = z.object({
+  countryCode: z.enum(["tr", "us"]).default("us"),
   productHandle: z.string().min(1).max(160).optional(),
   productType: DtfProductTypeEnum.default("custom_dtf"),
   unit: z.enum(["in", "cm"]).default("in"),
@@ -119,6 +124,7 @@ export const GangSheetItemPlacementSchema = z.object({
 })
 
 export const SaveDtfGangSheetSchema = z.object({
+  countryCode: z.enum(["tr", "us"]).default("us"),
   productHandle: z.string().min(1).max(160).optional(),
   sheetWidthIn: z.number().positive().max(60).optional(),
   sheetLengthIn: z.number().positive().max(600),
@@ -223,3 +229,6 @@ export type MintAssetDownloadTokenBody = z.infer<
 >
 export type UpsertDtfPricingRuleBody = z.infer<typeof UpsertDtfPricingRuleSchema>
 export type UpsertDtfProductSpecBody = z.infer<typeof UpsertDtfProductSpecSchema>
+
+export const DealerApplicationSchema = z.object({ company_name: z.string().trim().min(2).max(200), monthly_meters: z.number().min(0).max(100000), note: z.string().trim().max(2000).default("") })
+export const DealerReviewSchema = z.object({ customer_id: z.string().min(3).max(160), status: z.enum(["approved", "rejected"]), pricing_rule_code: z.string().min(2).max(80).nullable().optional() })

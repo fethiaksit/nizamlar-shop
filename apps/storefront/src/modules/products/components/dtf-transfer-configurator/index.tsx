@@ -40,6 +40,7 @@ const READY_SIZE_PRESETS_IN = [
 ] as const
 
 export default function DtfTransferConfigurator({
+  countryCode,
   product,
   productType,
   onPreviewColorChange,
@@ -90,6 +91,7 @@ export default function DtfTransferConfigurator({
     let active = true
     setLoadingQuote(true)
     requestServerDtfQuote({
+          countryCode,
       productType,
       unit,
       width,

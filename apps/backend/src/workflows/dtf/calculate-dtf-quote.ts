@@ -7,7 +7,7 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule, resolveDtfCurrency } from "../../modules/dtf_commerce/regional-pricing"
 import {
   calculateDtfTransferQuote,
   signDtfQuote,
@@ -16,6 +16,8 @@ import {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface CalculateDtfQuoteWorkflowInput {
+  customerId?: string
+  countryCode?: string
   productType: DtfProductType
   productHandle?: string
   unit: DtfDimensionUnit
@@ -34,13 +36,7 @@ const calculateDtfQuoteStep = createStep(
       DTF_COMMERCE_MODULE
     )
 
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const rule = await loadRegionalDtfRule(dtfService, resolveDtfCurrency(input.countryCode), input.customerId)
 
     let bundleBasePriceCents: number | undefined
     let readyToPressBasePriceCents: number | undefined

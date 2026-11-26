@@ -5,11 +5,11 @@ import {
   WorkflowResponse,
   transform,
 } from "@medusajs/framework/workflows-sdk"
-import { MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule } from "../../modules/dtf_commerce/regional-pricing"
 import {
   calculateDtfTransferQuote,
   DTF_GARMENT_DISCLAIMER,
@@ -39,13 +39,13 @@ const verifyDtfCartQuoteStep = createStep(
     const dtfService = container.resolve<DtfCommerceModuleService>(
       DTF_COMMERCE_MODULE
     )
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data: carts } = await query.graph({ entity: "cart", fields: ["id", "currency_code", "customer_id"], filters: { id: input.cartId } })
+    const currency = carts[0]?.currency_code?.toUpperCase()
+    if (currency !== "USD" && currency !== "TRY") {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Cart currency is not supported for DTF")
+    }
+    const rule = await loadRegionalDtfRule(dtfService, currency, carts[0].customer_id || undefined)
 
     let bundleBasePriceCents: number | undefined
     if (input.productType === "dtf_bundle") {
@@ -70,13 +70,13 @@ const verifyDtfCartQuoteStep = createStep(
     )
 
     if (
-      input.quoteSignature &&
+      !input.quoteSignature ||
       !verifyDtfQuoteSignature(
         verifiedQuote,
         input.quoteSignature,
         input.designAssetId
       ) &&
-      !verifyDtfQuoteSignature(verifiedQuote, input.quoteSignature)
+      !verifyDtfQuoteSignature(verifiedQuote, input.quoteSignature || "")
     ) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
@@ -143,8 +143,9 @@ const verifyDtfCartQuoteStep = createStep(
         mockup_url: mockupUrl,
         preview_color_name: input.previewColorName || null,
         preview_color_hex: input.previewColorHex || null,
-        verified_unit_cents_usd: verifiedQuote.discountedUnitCents,
-        verified_subtotal_cents_usd: verifiedQuote.subtotalCents,
+        verified_currency_code: verifiedQuote.currencyCode,
+        verified_unit_cents: verifiedQuote.discountedUnitCents,
+        verified_subtotal_cents: verifiedQuote.subtotalCents,
       },
     })
   }

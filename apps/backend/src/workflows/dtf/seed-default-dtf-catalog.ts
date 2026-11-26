@@ -20,7 +20,7 @@ const ensureDefaultDtfCatalogStep = createStep(
     )
 
     let activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
+      { is_active: true, currency_code: "USD" },
       { take: 1 }
     )
 

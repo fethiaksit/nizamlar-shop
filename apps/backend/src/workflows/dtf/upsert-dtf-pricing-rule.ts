@@ -1,3 +1,4 @@
+import { resolveDtfCurrency } from "../../modules/dtf_commerce/regional-pricing"
 import {
   createStep,
   createWorkflow,
@@ -16,6 +17,9 @@ import type {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface UpsertDtfPricingRuleInput {
+  audience?: "retail" | "dealer"
+  country_code?: string
+  meter_tiers?: { min_meters: number; price_per_meter_cents: number }[]
   code: string
   rate_per_sq_inch_cents: number
   min_transfer_unit_cents: number
@@ -50,16 +54,23 @@ const upsertDtfPricingRuleStep = createStep(
       )
     }
 
+    if (input.country_code === "tr" && (!input.meter_tiers?.length || !input.meter_tiers.some((t) => t.min_meters === 0))) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "TRY tariffs require a base meter tier starting at zero")
+    }
+    if ((input.min_acceptable_dpi ?? 150) > (input.target_dpi ?? 300)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Minimum DPI cannot exceed target DPI")
+    }
     const dtfService = container.resolve<DtfCommerceModuleService>(
       DTF_COMMERCE_MODULE
     )
 
+    const currency = resolveDtfCurrency(input.country_code)
     const existingActive = await dtfService.listDtfPricingRules(
-      { is_active: true },
+      { is_active: true, currency_code: currency },
       { take: 25 }
     )
     for (const row of existingActive) {
-      if (row.code !== input.code) {
+      if (row.code !== input.code && ((row.gang_sheet_lengths_json as { audience?: string })?.audience || "retail") === (input.audience || "retail") && input.audience !== "dealer") {
         await dtfService.updateDtfPricingRules({
           id: row.id,
           is_active: false,
@@ -72,9 +83,12 @@ const upsertDtfPricingRuleStep = createStep(
       { take: 1 }
     )
 
+    if (byCode[0] && byCode[0].currency_code !== currency) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Rule codes cannot be moved between currencies")
+    }
     const payload = {
       code: input.code,
-      currency_code: "USD",
+      currency_code: currency,
       is_active: true,
       rate_per_sq_inch_cents: input.rate_per_sq_inch_cents,
       min_transfer_unit_cents: input.min_transfer_unit_cents,
@@ -88,10 +102,7 @@ const upsertDtfPricingRuleStep = createStep(
       target_dpi: input.target_dpi ?? 300,
       min_acceptable_dpi: input.min_acceptable_dpi ?? 150,
       printer_rip_verified: Boolean(input.printer_rip_verified),
-      gang_sheet_lengths_json: input.gang_sheet_lengths as unknown as Record<
-        string,
-        unknown
-      >,
+      gang_sheet_lengths_json: { audience: input.audience || "retail", tiers: input.gang_sheet_lengths, meter_tiers: input.meter_tiers || [] },
       quantity_tiers_json: input.quantity_tiers as unknown as Record<
         string,
         unknown

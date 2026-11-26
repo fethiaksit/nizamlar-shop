@@ -15,9 +15,9 @@ export async function generateMetadata({ params }: { params: Promise<{ countryCo
 export default async function Home({ params }: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await params
   const { t } = await getTranslation(countryCode)
-  const catalog = await fetchDtfCatalog()
+  const catalog = await fetchDtfCatalog(countryCode)
   // Until regional tariffs exist, USD must never be presented as Turkish pricing.
-  const pricing = countryCode === "us" ? catalog?.pricingRule : null
+  const pricing = catalog?.pricingRule
   const options = [
     { title: "gangSheetBuilder", body: "dtfGangBody", href: "/gang-sheet-builder", mark: "01" },
     { title: "dtfMeter", body: "dtfMeterBody", href: "/dtf/upload", mark: "02" },

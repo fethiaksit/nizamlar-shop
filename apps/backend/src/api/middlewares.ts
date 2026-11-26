@@ -5,6 +5,8 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework/http"
 import {
+  DealerApplicationSchema,
+  DealerReviewSchema,
   CreateDtfDesignAssetSchema,
   DtfAddToCartSchema,
   DtfQuoteRequestSchema,
@@ -21,6 +23,10 @@ import {
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    { matcher: "/store/dtf/dealer-application", methods: ["GET", "POST"], middlewares: [authenticate("customer", ["session", "bearer"])] },
+    { matcher: "/store/dtf/dealer-application", methods: ["POST"], middlewares: [validateAndTransformBody(DealerApplicationSchema)] },
+    { matcher: "/admin/dtf/dealer-applications", methods: ["GET", "POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },
+    { matcher: "/admin/dtf/dealer-applications", methods: ["POST"], middlewares: [validateAndTransformBody(DealerReviewSchema)] },
     {
       methods: ["POST"],
       matcher: "/store/custom-designs",
@@ -40,7 +46,7 @@ export default defineMiddlewares({
     {
       methods: ["POST"],
       matcher: "/store/dtf/quote",
-      middlewares: [validateAndTransformBody(DtfQuoteRequestSchema)],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(DtfQuoteRequestSchema)],
     },
     {
       methods: ["POST"],
@@ -51,13 +57,13 @@ export default defineMiddlewares({
       methods: ["POST"],
       matcher: "/store/dtf/designs",
       bodyParser: { sizeLimit: "45mb" },
-      middlewares: [validateAndTransformBody(CreateDtfDesignAssetSchema)],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(CreateDtfDesignAssetSchema)],
     },
     {
       methods: ["POST"],
       matcher: "/store/dtf/gang-sheets",
       bodyParser: { sizeLimit: "45mb" },
-      middlewares: [validateAndTransformBody(SaveDtfGangSheetSchema)],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(SaveDtfGangSheetSchema)],
     },
     {
       methods: ["POST"],
