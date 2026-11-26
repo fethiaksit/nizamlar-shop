@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
@@ -163,7 +164,7 @@ const createDtfDesignAssetStep = createStep(
         { product_type: "dtf_bundle", is_published: true },
         { take: 1 }
       )
-      bundleBasePriceCents = Number(bundleSpecs[0]?.base_price_cents || 2490)
+      bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0] || { base_price_cents: 0 }, rule.currency_code)
     }
 
     const quote = calculateDtfTransferQuote(
@@ -283,7 +284,7 @@ const createDtfDesignAssetStep = createStep(
           quote,
           quoteSignature: boundSignature,
           mockupUrl: mockupPath
-            ? `/store/dtf/designs/${updated.id}/mockup`
+            ? `/store/dtf/designs/${updated.id}/mockup?token=${boundSignature}`
             : null,
           resolutionReport: {
             sourcePixelWidth: originalMeta.pixelWidth,

@@ -1,3 +1,4 @@
+import ReorderDtfButton from "@modules/dtf-first/reorder-button"
 import { TranslatedText } from "@lib/i18n/client"
 import { Button } from "@modules/common/components/ui"
 import { useMemo } from "react"
@@ -49,6 +50,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="flex flex-col gap-y-2"
               data-testid="order-item"
             >
+              {i.metadata?.dtf_transfer === true && typeof i.metadata?.design_asset_id === "string" && <ReorderDtfButton orderId={order.id} itemId={i.id} quantity={i.quantity} />}
               <Thumbnail thumbnail={i.thumbnail} images={[]} size="full" />
               <div className="flex items-center text-small-regular text-ui-fg-base">
                 <span

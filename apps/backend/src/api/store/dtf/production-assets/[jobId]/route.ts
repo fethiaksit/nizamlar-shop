@@ -54,7 +54,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Design asset not found")
   }
 
-  const candidatePath =
+  let candidatePath =
     rawKind === "production"
       ? asset.production_asset_path
       : rawKind === "original"
@@ -68,6 +68,17 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
     )
   }
 
+  if (rawKind === "original" && req.query.sourceIndex !== undefined) {
+    const index = Number(req.query.sourceIndex)
+    const manifestRoot = path.resolve(process.cwd(), "private/uploads/dtf-originals")
+    if (!Number.isInteger(index) || index < 0 || path.extname(candidatePath) !== ".json" || !path.resolve(candidatePath).startsWith(manifestRoot + path.sep)) {
+      return res.status(400).json({ message: "Invalid original source selection" })
+    }
+    const manifest = JSON.parse(fs.readFileSync(candidatePath, "utf8")) as { originals?: { path: string }[] }
+    const selected = manifest.originals?.[index]
+    if (!selected) return res.status(404).json({ message: "Original source not found" })
+    candidatePath = selected.path
+  }
   const allowedBase = path.resolve(process.cwd(), "private/uploads")
   const resolved = path.resolve(candidatePath)
   if (!resolved.startsWith(allowedBase + path.sep) || !fs.existsSync(resolved)) {

@@ -353,6 +353,10 @@ export async function initiatePaymentSession(
     ...(await getAuthHeaders()),
   }
 
+  if (cart.items?.some((item) => item.metadata?.dtf_transfer)) {
+    await sdk.client.fetch("/store/dtf/validate-cart", { method: "POST", headers, body: { cartId: cart.id } })
+  }
+
   return sdk.store.payment
     .initiatePaymentSession(cart, data, {}, headers)
     .then(async (resp) => {

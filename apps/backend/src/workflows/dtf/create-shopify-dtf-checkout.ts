@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import {
   createStep,
   createWorkflow,
@@ -43,7 +44,7 @@ const createShopifyDtfCheckoutStep = createStep(
         { product_type: "dtf_bundle", is_published: true },
         { take: 1 }
       )
-      bundleBasePriceCents = Number(bundleSpecs[0]?.base_price_cents || 2490)
+      bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0] || { base_price_cents: 0 }, rule.currency_code)
     }
 
     const verifiedQuote = calculateDtfTransferQuote(

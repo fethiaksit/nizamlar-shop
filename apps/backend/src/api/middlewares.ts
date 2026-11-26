@@ -1,3 +1,5 @@
+import { z } from "@medusajs/framework/zod"
+import { validateDtfPaymentCart, validateDtfCompletionCart } from "./dtf-checkout-guard"
 import {
   authenticate,
   configureStoreSearch,
@@ -23,6 +25,11 @@ import {
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    { matcher: "/store/dtf/reorder", methods: ["POST"], middlewares: [authenticate("customer", ["session", "bearer"]), validateAndTransformBody(z.object({ orderId: z.string().min(3).max(160), itemId: z.string().min(3).max(160), quantity: z.number().int().min(1).max(10000), countryCode: z.enum(["tr", "us"]) }))] },
+    { matcher: "/store/dtf/catalog", methods: ["GET"], middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })] },
+    { matcher: "/store/dtf/validate-cart", methods: ["POST"], middlewares: [validateAndTransformBody(z.object({ cartId: z.string().min(3).max(160) }))] },
+    { matcher: "/store/payment-collections/:id/payment-sessions", methods: ["POST"], middlewares: [validateDtfPaymentCart] },
+    { matcher: "/store/carts/:id/complete", methods: ["POST"], middlewares: [validateDtfCompletionCart] },
     { matcher: "/store/dtf/dealer-application", methods: ["GET", "POST"], middlewares: [authenticate("customer", ["session", "bearer"])] },
     { matcher: "/store/dtf/dealer-application", methods: ["POST"], middlewares: [validateAndTransformBody(DealerApplicationSchema)] },
     { matcher: "/admin/dtf/dealer-applications", methods: ["GET", "POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },

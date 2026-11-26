@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process"
+import { promisify } from "node:util"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -21,6 +23,20 @@ describe("appledouble quarantine utility", () => {
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  it("tolerates concurrent predev quarantine processes without losing real source", async () => {
+    const srcDir = path.join(tmpDir, "apps/backend/src")
+    fs.mkdirSync(srcDir, { recursive: true })
+    for (let i = 0; i < 50; i++) {
+      fs.writeFileSync(path.join(srcDir, `file-${i}.ts`), "export {}")
+      fs.writeFileSync(path.join(srcDir, `._file-${i}.ts`), Buffer.concat([APPLE_DOUBLE_MAGIC, Buffer.alloc(30)]))
+    }
+    const utility = path.resolve(__dirname, "../../../../../scripts/quarantine-appledouble.cjs")
+    const worker = `require(${JSON.stringify(utility)}).quarantineAppleDoubleFiles({repoRoot:${JSON.stringify(tmpDir)}})`
+    await Promise.all(Array.from({ length: 4 }, () => promisify(execFile)(process.execPath, ["-e", worker])))
+    expect(fs.readdirSync(srcDir).filter((name) => name.startsWith("._"))).toHaveLength(0)
+    expect(fs.readdirSync(srcDir).filter((name) => name.startsWith("file-"))).toHaveLength(50)
   })
 
   it("moves only verified AppleDouble sidecar files and never deletes real source files", () => {

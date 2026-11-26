@@ -55,6 +55,7 @@ interface ProductionJobItem {
 }
 
 const DtfProductionAdminPage = () => {
+  const [originalLinks, setOriginalLinks] = useState<{ fileName: string; url: string }[]>([])
   const [jobs, setJobs] = useState<ProductionJobItem[]>([])
   const [stateCounts, setStateCounts] = useState<Record<string, number>>({})
   const [activeState, setActiveState] = useState<string>("")
@@ -147,6 +148,7 @@ const DtfProductionAdminPage = () => {
       downloads: {
         productionPrintPngUrl: string
         originalSourceUrl: string
+        originalSources?: { fileName: string; url: string }[]
       }
     }>(`/admin/dtf/production-jobs/${jobId}/download-token`, {
       method: "POST",
@@ -155,6 +157,10 @@ const DtfProductionAdminPage = () => {
     setBusyId(null)
     if (res.error || !res.data) {
       setFeedback(res.error || "Could not generate signed asset link")
+      return
+    }
+    if (kind === "original" && res.data.downloads.originalSources?.length) {
+      setOriginalLinks(res.data.downloads.originalSources)
       return
     }
     const targetUrl =
@@ -166,6 +172,7 @@ const DtfProductionAdminPage = () => {
 
   return (
     <div className="flex flex-col gap-y-6 max-w-7xl font-sans text-ui-fg-base">
+      {originalLinks.length > 0 && <Container><Heading level="h2">Original artwork downloads (15 minutes)</Heading><div className="flex flex-wrap gap-4 mt-3">{originalLinks.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="underline text-sm">{source.fileName}</a>)}</div></Container>}
       <Container className="bg-[#222325] text-[#FFFFFF] p-8 rounded-2xl border border-[#49372E]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col gap-2">

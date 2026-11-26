@@ -1,4 +1,4 @@
-import { sdk } from "@lib/config"
+import { authenticatedDtfFetch } from "./dtf-actions"
 
 export const DTF_GARMENT_DISCLAIMER =
   "DTF transfer only. Garment not included."
@@ -101,7 +101,7 @@ export interface DtfCatalogResponse {
 
 export async function fetchDtfCatalog(countryCode = "us"): Promise<DtfCatalogResponse | null> {
   try {
-    return await sdk.client.fetch<DtfCatalogResponse>("/store/dtf/catalog", {
+    return await authenticatedDtfFetch<DtfCatalogResponse>("/store/dtf/catalog", {
       method: "GET",
       query: { countryCode },
     })
@@ -122,7 +122,7 @@ export async function requestServerDtfQuote(input: {
   bundleCode?: string
   presetCode?: string
 }): Promise<{ quote: DtfVerifiedQuote; quoteSignature: string }> {
-  return sdk.client.fetch<{ quote: DtfVerifiedQuote; quoteSignature: string }>(
+  return authenticatedDtfFetch<{ quote: DtfVerifiedQuote; quoteSignature: string }>(
     "/store/dtf/quote",
     {
       method: "POST",
@@ -190,7 +190,7 @@ export async function saveDtfDesignAsset(input: {
   layoutState?: Record<string, unknown>
   allowLowDpi?: boolean
 }): Promise<DtfSavedDesignAssetResponse> {
-  return sdk.client.fetch<DtfSavedDesignAssetResponse>("/store/dtf/designs", {
+  return authenticatedDtfFetch<DtfSavedDesignAssetResponse>("/store/dtf/designs", {
     method: "POST",
     body: {
       productType: input.productType || "custom_dtf",
@@ -234,6 +234,7 @@ export interface SavedGangSheetResponse {
 }
 
 export async function saveDtfGangSheet(input: {
+  originals: { artworkId: string; fileName: string; mimeType: string; fileBase64: string }[]
   countryCode?: string
   productHandle?: string
   sheetWidthIn?: number
@@ -244,7 +245,7 @@ export async function saveDtfGangSheet(input: {
   previewGarmentColor?: string
   allowLowDpi?: boolean
 }): Promise<SavedGangSheetResponse> {
-  return sdk.client.fetch<SavedGangSheetResponse>("/store/dtf/gang-sheets", {
+  return authenticatedDtfFetch<SavedGangSheetResponse>("/store/dtf/gang-sheets", {
     method: "POST",
     body: input,
   })

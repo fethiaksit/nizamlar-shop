@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import {
   createStep,
   createWorkflow,
@@ -53,7 +54,7 @@ const verifyDtfCartQuoteStep = createStep(
         { product_type: "dtf_bundle", is_published: true },
         { take: 1 }
       )
-      bundleBasePriceCents = Number(bundleSpecs[0]?.base_price_cents || 2490)
+      bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0] || { base_price_cents: 0 }, rule.currency_code)
     }
 
     const verifiedQuote = calculateDtfTransferQuote(
@@ -69,19 +70,11 @@ const verifyDtfCartQuoteStep = createStep(
       rule
     )
 
-    if (
-      !input.quoteSignature ||
-      !verifyDtfQuoteSignature(
-        verifiedQuote,
-        input.quoteSignature,
-        input.designAssetId
-      ) &&
-      !verifyDtfQuoteSignature(verifiedQuote, input.quoteSignature || "")
-    ) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        "Quote signature does not match server-calculated DTF transfer quote"
-      )
+    if (!input.quoteSignature || !verifyDtfQuoteSignature(verifiedQuote, input.quoteSignature, input.designAssetId)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Quote signature does not match server-calculated DTF transfer quote")
+    }
+    if (!verifiedQuote.minimumOrderMet) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "DTF minimum order amount has not been met")
     }
 
     let mockupUrl: string | null = null
@@ -110,7 +103,7 @@ const verifyDtfCartQuoteStep = createStep(
         )
       }
       if (assets[0].mockup_preview_path) {
-        mockupUrl = `/store/dtf/designs/${assets[0].id}/mockup`
+        mockupUrl = `/store/dtf/designs/${assets[0].id}/mockup?token=${input.quoteSignature}`
       }
       await dtfService.updateDtfDesignAssets({
         id: assets[0].id,
@@ -131,6 +124,8 @@ const verifyDtfCartQuoteStep = createStep(
       verifiedQuote,
       metadata: {
         dtf_transfer: true,
+        dtf_quote_signature: input.quoteSignature,
+        dtf_rule_code: verifiedQuote.ruleCode,
         garment_included: false,
         disclaimer: DTF_GARMENT_DISCLAIMER,
         dtf_product_type: verifiedQuote.productType,

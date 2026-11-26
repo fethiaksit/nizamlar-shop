@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import {
   createStep,
   createWorkflow,
@@ -62,13 +63,13 @@ const calculateDtfQuoteStep = createStep(
           ? presets.bundles?.find((b) => b.code === input.bundleCode)
           : presets.bundles?.[0]
         bundleBasePriceCents =
-          matchedBundle?.price_cents || Number(spec.base_price_cents)
+          resolveDtfFixedPrice(spec, rule.currency_code, undefined, input.bundleCode)
       } else if (spec.product_type === "ready_to_press" && input.presetCode) {
         const matchedPreset = presets.sizes?.find(
           (s) => s.code === input.presetCode
         )
         if (matchedPreset?.price_cents) {
-          readyToPressBasePriceCents = matchedPreset.price_cents
+          readyToPressBasePriceCents = resolveDtfFixedPrice(spec, rule.currency_code, input.presetCode)
         }
       }
     } else if (input.productType === "dtf_bundle") {
@@ -77,7 +78,7 @@ const calculateDtfQuoteStep = createStep(
         { take: 1 }
       )
       if (bundleSpecs[0]) {
-        bundleBasePriceCents = Number(bundleSpecs[0].base_price_cents)
+        bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0], rule.currency_code)
       }
     }
 

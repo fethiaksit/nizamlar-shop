@@ -1,3 +1,4 @@
+import { verifyDtfQuoteSignature, type DtfVerifiedQuote } from "../../../../../../modules/dtf_commerce/pricing"
 import fs from "node:fs"
 import path from "node:path"
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
@@ -27,6 +28,10 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
     )
   }
 
+  if (!verifyDtfQuoteSignature(asset.verified_quote_json as unknown as DtfVerifiedQuote, String(req.query.token || ""), asset.id)) {
+    return res.status(403).json({ message: "Design access token is required" })
+  }
+  res.setHeader("Referrer-Policy", "no-referrer")
   const mockupsRoot = path.resolve(process.cwd(), "private/uploads/dtf-mockups")
   const resolvedMockup = path.resolve(asset.mockup_preview_path)
 

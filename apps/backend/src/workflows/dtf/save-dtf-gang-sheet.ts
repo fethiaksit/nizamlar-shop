@@ -1,3 +1,4 @@
+import { verifyGangSheetOriginals, type GangSheetOriginal } from "../../modules/dtf_commerce/gang-sheet-originals"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
@@ -22,6 +23,7 @@ import {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface SaveDtfGangSheetWorkflowInput {
+  originals: GangSheetOriginal[]
   customerId?: string
   countryCode?: string
   productHandle?: string
@@ -48,6 +50,7 @@ const saveDtfGangSheetStep = createStep(
 
     const rule = await loadRegionalDtfRule(dtfService, resolveDtfCurrency(input.countryCode), input.customerId)
 
+    const originals = verifyGangSheetOriginals(input.originals, input.items)
     const sheetWidthIn = input.sheetWidthIn || rule.gang_sheet_width_in
     if (Math.abs(sheetWidthIn - rule.gang_sheet_width_in) > 0.05) {
       throw new MedusaError(
@@ -118,9 +121,9 @@ const saveDtfGangSheetStep = createStep(
       rule
     )
 
-    const minEffectiveDpi = Math.min(
-      ...validationReport.items.map((i) => i.effectiveDpi)
-    )
+    const productionDpi = Math.min(productionMeta.pixelWidth / sheetWidthIn, productionMeta.pixelHeight / input.sheetLengthIn)
+    if (productionDpi < rule.min_acceptable_dpi && !input.allowLowDpi) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Production PNG resolution is below the configured minimum DPI")
+    const minEffectiveDpi = Math.floor(Math.min(productionDpi, ...validationReport.items.map((i) => i.effectiveDpi)))
 
     const fileToken = `gang_${crypto.randomBytes(12).toString("hex")}`
     const productionDir = path.resolve(
@@ -140,17 +143,25 @@ const saveDtfGangSheetStep = createStep(
     )
     const productionPath = path.join(
       productionDir,
-      `${fileToken}_gang_sheet_300dpi_transparent.png`
+      `${fileToken}_gang_sheet_transparent.png`
     )
 
     const writtenPaths: string[] = []
     try {
+      const sourceManifest = originals.map((source, index) => {
+        const ext = source.metadata.mimeType === "image/svg+xml" ? ".svg" : source.metadata.mimeType === "image/jpeg" ? ".jpg" : source.metadata.mimeType === "image/webp" ? ".webp" : ".png"
+        const sourcePath = path.join(layoutsDir, `${fileToken}_source_${index}${ext}`)
+        fs.writeFileSync(sourcePath, source.buffer)
+        writtenPaths.push(sourcePath)
+        return { artworkId: source.artworkId, fileName: source.fileName, path: sourcePath, ...source.metadata }
+      })
       fs.writeFileSync(
         layoutManifestPath,
         JSON.stringify(
           {
             sheetWidthIn,
             sheetLengthIn: input.sheetLengthIn,
+            originals: sourceManifest,
             items: input.items,
             validationReport,
           },

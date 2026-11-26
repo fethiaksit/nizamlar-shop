@@ -74,7 +74,6 @@ export default function CustomPrintStudio({
   const isDtfTransferStudio = useMemo(
     () =>
       Boolean(dtfMode) ||
-      (countryCode || "").toLowerCase() === "us" ||
       Boolean(resolveProductDtfType(initialProduct, countryCode)),
     [dtfMode, countryCode, initialProduct]
   )
@@ -754,6 +753,7 @@ export default function CustomPrintStudio({
       )
       try {
         const res = await saveCustomDtfTransferSurface({
+          countryCode,
           productHandle: product.handle || undefined,
           artwork: activeArtwork,
           side,
@@ -855,6 +855,7 @@ export default function CustomPrintStudio({
         setBusy(true)
         try {
           currentDtfSaved = await saveCustomDtfTransferSurface({
+          countryCode,
             productHandle: product.handle || undefined,
             artwork: activeArtwork,
             side,

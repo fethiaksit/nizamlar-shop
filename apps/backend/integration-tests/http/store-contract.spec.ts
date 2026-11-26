@@ -1,9 +1,12 @@
+import { DTF_COMMERCE_MODULE } from "../../src/modules/dtf_commerce"
+import type DtfCommerceModuleService from "../../src/modules/dtf_commerce/service"
 import fs from "fs"
 import { Modules } from "@medusajs/framework/utils"
 import type { IAuthModuleService } from "@medusajs/framework/types"
 import { customDesignSchema } from "../helpers/custom-design-schema"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import {
+  createCustomerAccountWorkflow,
   createUserAccountWorkflow,
   createApiKeysWorkflow,
   createProductsWorkflow,
@@ -362,6 +365,36 @@ medusaIntegrationTestRunner({
       ).rejects.toMatchObject({ response: { status: 400 } })
     })
 
+    it("keeps private dealer prices inaccessible until administrator approval", async () => {
+      const container = getContainer()
+      const auth = container.resolve<IAuthModuleService>(Modules.AUTH)
+      const registered = await auth.register("emailpass", { body: { email: "dealer@integration.test", password: "integration-test-only" } })
+      await createCustomerAccountWorkflow(container).run({ input: { authIdentityId: registered.authIdentity!.id, customerData: { email: "dealer@integration.test" } } })
+      const login = await api.post("/auth/customer/emailpass", { email: "dealer@integration.test", password: "integration-test-only" })
+      const customerHeaders = { ...headers, Authorization: `Bearer ${login.data.token}` }
+      await api.get("/store/dtf/catalog", { headers })
+      const service = container.resolve<DtfCommerceModuleService>(DTF_COMMERCE_MODULE)
+      const [retail] = await service.listDtfPricingRules({ currency_code: "USD", is_active: true }, { take: 1 })
+      const { id, created_at, updated_at, deleted_at, ...copy } = retail
+      void id; void created_at; void updated_at; void deleted_at
+      await service.createDtfPricingRules({ ...copy, code: "dealer_private_test", rate_per_sq_inch_cents: 2, gang_sheet_lengths_json: { audience: "dealer", tiers: [] } })
+      await expect(api.post("/store/dtf/dealer-application", { company_name: "Test Print Shop", monthly_meters: 15, note: "Test", status: "approved", pricing_rule_code: "dealer_private_test" }, { headers: customerHeaders })).rejects.toMatchObject({ response: { status: 400 } })
+      const pending = await api.post("/store/dtf/dealer-application", { company_name: "Test Print Shop", monthly_meters: 15, note: "Test" }, { headers: customerHeaders })
+      expect(pending.data.application.status).toBe("pending")
+      const anonymousCatalog = await api.get("/store/dtf/catalog", { headers })
+      expect(anonymousCatalog.data.pricingRule.code).not.toBe("dealer_private_test")
+      const pendingCatalog = await api.get("/store/dtf/catalog", { headers: customerHeaders })
+      expect(pendingCatalog.data.pricingRule.code).not.toBe("dealer_private_test")
+      const [application] = await service.listDtfDealerApplications({ company_name: "Test Print Shop" }, { take: 1 })
+      await expect(api.post("/admin/dtf/dealer-applications", { customer_id: application.customer_id, status: "approved", pricing_rule_code: "dealer_private_test" }, { headers: customerHeaders })).rejects.toMatchObject({ response: { status: 401 } })
+      const admin = await api.post("/auth/user/emailpass", { email: "admin@integration.test", password: "integration-test-only" })
+      await api.post("/admin/dtf/dealer-applications", { customer_id: application.customer_id, status: "approved", pricing_rule_code: "dealer_private_test" }, { headers: { Authorization: `Bearer ${admin.data.token}` } })
+      const approvedCatalog = await api.get("/store/dtf/catalog", { headers: customerHeaders })
+      expect(approvedCatalog.data.pricingRule.code).toBe("dealer_private_test")
+      const approvedQuote = await api.post("/store/dtf/quote", { countryCode: "us", productType: "custom_dtf", unit: "in", width: 10, height: 12, quantity: 10 }, { headers: customerHeaders })
+      expect(approvedQuote.data.quote.ruleCode).toBe("dealer_private_test")
+    })
+
     it("enforces separate transparent production PNG vs garment mockup, DPI validation, and signed DTF cart binding", async () => {
       const makePngHeaderBase64 = (
         w: number,
@@ -484,8 +517,10 @@ medusaIntegrationTestRunner({
       expect(created.data.designAsset.original_asset_path).toBeUndefined()
       expect(created.data.designAsset.production_asset_path).toBeUndefined()
 
-      // Mockup endpoint serves only mockup PNG, never production asset
-      const mockupRes = await api.get(`/store/dtf/designs/${assetId}/mockup`, {
+      await expect(api.get(`/store/dtf/designs?id=${assetId}`, { headers })).rejects.toMatchObject({ response: { status: 403 } })
+      await expect(api.get(`/store/dtf/designs/${assetId}/mockup`, { headers })).rejects.toMatchObject({ response: { status: 403 } })
+      // Mockup endpoint requires the asset-bound token and never serves production files.
+      const mockupRes = await api.get(`/store/dtf/designs/${assetId}/mockup?token=${created.data.quoteSignature}`, {
         headers,
         responseType: "arraybuffer",
       })
@@ -600,6 +635,10 @@ medusaIntegrationTestRunner({
       const validSheet = await api.post(
         "/store/dtf/gang-sheets",
         {
+          originals: [
+            { artworkId: "a1", fileName: "logo1.png", mimeType: "image/png", fileBase64: makePngHeaderBase64(1500, 1500, 6, 11) },
+            { artworkId: "a2", fileName: "logo2.png", mimeType: "image/png", fileBase64: makePngHeaderBase64(1500, 1500, 6, 12) },
+          ],
           sheetWidthIn: 22,
           sheetLengthIn: 24,
           quantity: 2,

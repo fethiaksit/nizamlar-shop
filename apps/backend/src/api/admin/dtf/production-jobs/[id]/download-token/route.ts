@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -57,10 +59,17 @@ export async function POST(
     expiresAtEpochSec,
   })
 
+  const originalSources: { fileName: string; url: string }[] = []
+  const [asset] = await dtfService.listDtfDesignAssets({ id: job.design_asset_id }, { take: 1 })
+  if (asset?.original_asset_path && path.extname(asset.original_asset_path) === ".json" && path.resolve(asset.original_asset_path).startsWith(path.resolve(process.cwd(), "private/uploads/dtf-originals") + path.sep)) {
+    const manifest = JSON.parse(fs.readFileSync(asset.original_asset_path, "utf8")) as { originals?: { fileName: string }[] }
+    for (const [index, source] of (manifest.originals || []).entries()) originalSources.push({ fileName: source.fileName, url: `/store/dtf/production-assets/${job.id}?kind=original&sourceIndex=${index}&token=${encodeURIComponent(originalToken)}` })
+  }
   return res.status(200).json({
     jobId: job.id,
     expiresAtEpochSec,
     downloads: {
+      originalSources,
       productionPrintPngUrl: `/store/dtf/production-assets/${job.id}?kind=production&token=${encodeURIComponent(productionToken)}`,
       originalSourceUrl: `/store/dtf/production-assets/${job.id}?kind=original&token=${encodeURIComponent(originalToken)}`,
       mockupPreviewUrl: `/store/dtf/production-assets/${job.id}?kind=mockup&token=${encodeURIComponent(mockupToken)}`,

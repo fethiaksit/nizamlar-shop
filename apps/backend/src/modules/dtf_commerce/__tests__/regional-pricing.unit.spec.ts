@@ -29,3 +29,11 @@ it("hides dealer tariffs from guests and pending applications", () => {
   expect(selectRegionalRuleRecord([dealer, retail], "USD", { status: "pending", pricing_rule_code: "private_dealer" })).toBe(retail)
   expect(selectRegionalRuleRecord([dealer, retail], "USD", { status: "approved", pricing_rule_code: "private_dealer" })).toBe(dealer)
 })
+
+import { resolveDtfFixedPrice } from "../regional-pricing"
+it("never relabels USD catalogue prices as TRY", () => {
+  const spec = { base_price_cents: 2490, presets_json: {} }
+  expect(resolveDtfFixedPrice(spec, "USD")).toBe(2490)
+  expect(() => resolveDtfFixedPrice(spec, "TRY")).toThrow()
+  expect(resolveDtfFixedPrice({ ...spec, presets_json: { regional_prices: { TRY: { base_price_cents: 120000 } } } }, "TRY")).toBe(120000)
+})

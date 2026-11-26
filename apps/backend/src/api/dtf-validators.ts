@@ -124,6 +124,7 @@ export const GangSheetItemPlacementSchema = z.object({
 })
 
 export const SaveDtfGangSheetSchema = z.object({
+  originals: z.array(z.object({ artworkId: z.string().min(1).max(160), fileName: z.string().min(1).max(240), mimeType: z.enum(["image/png", "image/jpeg", "image/webp", "image/svg+xml"]), fileBase64: z.string().min(32) })).min(1).max(500),
   countryCode: z.enum(["tr", "us"]).default("us"),
   productHandle: z.string().min(1).max(160).optional(),
   sheetWidthIn: z.number().positive().max(60).optional(),

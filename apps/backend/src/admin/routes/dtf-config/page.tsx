@@ -17,7 +17,7 @@ function priceForm(row: RecordData): RecordData {
   }
 }
 
-export default function DtfConfigAdminPage() {
+const DtfConfigAdminPage = () => {
   const [rules, setRules] = useState<RecordData[]>([])
   const [products, setProducts] = useState<RecordData[]>([])
   const [pricing, setPricing] = useState("")
@@ -57,3 +57,5 @@ export default function DtfConfigAdminPage() {
     {message && <Text role="status">{message}</Text>}
   </div>
 }
+
+export default DtfConfigAdminPage
