@@ -1,3 +1,5 @@
+import { LanguageProvider } from "@lib/i18n/client"
+import { getTranslation } from "@lib/i18n/server"
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
 import "styles/globals.css"
@@ -6,9 +8,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+export default async function RootLayout(props: { children: React.ReactNode }) {
+  const { locale } = await getTranslation()
   return (
-    <html lang="en" data-mode="light">
+    <html lang={locale} data-mode="light">
       <head>
         <link rel="ucp" href="/.well-known/ucp" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,7 +26,9 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         />
       </head>
       <body>
-        <main className="relative">{props.children}</main>
+        <LanguageProvider locale={locale} syncDocument={false}>
+          <main className="relative">{props.children}</main>
+        </LanguageProvider>
       </body>
     </html>
   )

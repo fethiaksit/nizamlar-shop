@@ -1,5 +1,8 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
+
 import "@adyen/adyen-web/styles/adyen.css"
 
 import type {
@@ -143,9 +146,7 @@ const AdyenPaymentButton = ({
 
   if (notReady) {
     return (
-      <Button disabled size="large" data-testid={dataTestId}>
-        Place order
-      </Button>
+      <Button disabled size="large" data-testid={dataTestId}><TranslatedText text="Place order" /></Button>
     )
   }
 

@@ -1,3 +1,4 @@
+import { TranslatedText } from "@lib/i18n/client"
 import { Button } from "@modules/common/components/ui"
 import { useMemo } from "react"
 
@@ -67,15 +68,15 @@ const OrderCard = ({ order }: OrderCardProps) => {
             <span className="text-small-regular text-ui-fg-base">
               + {numberOfLines - 4}
             </span>
-            <span className="text-small-regular text-ui-fg-base">daha</span>
+            <span className="text-small-regular text-ui-fg-base">
+              <TranslatedText text="daha" />
+            </span>
           </div>
         )}
       </div>
       <div className="flex justify-end">
         <LocalizedClientLink href={`/account/orders/details/${order.id}`}>
-          <Button data-testid="order-details-link" variant="secondary">
-            Detayları Gör
-          </Button>
+          <Button data-testid="order-details-link" variant="secondary"><TranslatedText text="Detayları Gör" /></Button>
         </LocalizedClientLink>
       </div>
     </div>

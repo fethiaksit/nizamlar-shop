@@ -1,4 +1,7 @@
 "use client"
+
+import { TranslatedText } from "@lib/i18n/client"
+
 import { setAddresses } from "@lib/data/cart"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import compareAddresses from "@lib/util/compare-addresses"
@@ -45,9 +48,7 @@ const Addresses = ({
         <Heading
           level="h2"
           className="flex flex-row text-3xl-regular gap-x-2 items-baseline"
-        >
-          Teslimat Adresi
-          {!isOpen && <CheckCircleSolid />}
+        ><TranslatedText text="Teslimat Adresi" />{!isOpen && <CheckCircleSolid />}
         </Heading>
         {!isOpen && cart?.shipping_address && (
           <Text>
@@ -55,9 +56,7 @@ const Addresses = ({
               onClick={handleEdit}
               className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="edit-address-button"
-            >
-              Düzenle
-            </button>
+            ><TranslatedText text="Düzenle" /></button>
           </Text>
         )}
       </div>
@@ -76,16 +75,12 @@ const Addresses = ({
                 <Heading
                   level="h2"
                   className="text-3xl-regular gap-x-4 pb-6 pt-8"
-                >
-                  Fatura Adresi
-                </Heading>
+                ><TranslatedText text="Fatura Adresi" /></Heading>
 
                 <BillingAddress cart={cart} />
               </div>
             )}
-            <SubmitButton className="mt-6" data-testid="submit-address-button">
-              Teslimat Yöntemine Geç
-            </SubmitButton>
+            <SubmitButton className="mt-6" data-testid="submit-address-button"><TranslatedText text="Teslimat Yöntemine Geç" /></SubmitButton>
             <ErrorMessage error={message} data-testid="address-error-message" />
           </div>
         </form>
@@ -99,9 +94,7 @@ const Addresses = ({
                     className="flex flex-col w-1/3"
                     data-testid="shipping-address-summary"
                   >
-                    <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      Teslimat Adresi
-                    </Text>
+                    <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Teslimat Adresi" /></Text>
                     <Text className="txt-medium text-ui-fg-subtle">
                       {cart.shipping_address.first_name}{" "}
                       {cart.shipping_address.last_name}
@@ -123,9 +116,7 @@ const Addresses = ({
                     className="flex flex-col w-1/3 "
                     data-testid="shipping-contact-summary"
                   >
-                    <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      İletişim
-                    </Text>
+                    <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="İletişim" /></Text>
                     <Text className="txt-medium text-ui-fg-subtle">
                       {cart.shipping_address.phone}
                     </Text>
@@ -138,14 +129,10 @@ const Addresses = ({
                     className="flex flex-col w-1/3"
                     data-testid="billing-address-summary"
                   >
-                    <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      Fatura Adresi
-                    </Text>
+                    <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Fatura Adresi" /></Text>
 
                     {sameAsBilling ? (
-                      <Text className="txt-medium text-ui-fg-subtle">
-                        Fatura ve teslimat adresi aynı.
-                      </Text>
+                      <Text className="txt-medium text-ui-fg-subtle"><TranslatedText text="Fatura ve teslimat adresi aynı." /></Text>
                     ) : (
                       <>
                         <Text className="txt-medium text-ui-fg-subtle">

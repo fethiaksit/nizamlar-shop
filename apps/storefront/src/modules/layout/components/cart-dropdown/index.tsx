@@ -1,11 +1,10 @@
 "use client"
 
-import {
-  Popover,
-  PopoverButton,
-  PopoverPanel,
-  Transition,
-} from "@headlessui/react"
+import { Transition } from "@headlessui/react"
+import { useTranslation } from "@lib/i18n/client"
+import useNavbarPanel, {
+  announceNavbarPanel,
+} from "@lib/hooks/use-navbar-panel"
 import { ShoppingBag } from "@medusajs/icons"
 import { retrieveCart } from "@lib/data/cart"
 import { CART_UPDATED_EVENT } from "@lib/util/cart-events"
@@ -16,7 +15,7 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "@modules/products/components/thumbnail"
-import { useParams, usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 
 const countItems = (cart?: HttpTypes.StoreCart | null) =>
@@ -27,21 +26,27 @@ const CartDropdown = ({
 }: {
   cart?: HttpTypes.StoreCart | null
 }) => {
-  const router = useRouter()
-  const { countryCode } = useParams()
+  const { t } = useTranslation()
   const pathname = usePathname()
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Statically rendered pages can't read the cart cookie, so the cart is loaded in the browser.
   // We keep a single unified cart state initialized with serverCart if provided.
-  const [cart, setCart] = useState<HttpTypes.StoreCart | null>(serverCart ?? null)
-  const [activeTimer, setActiveTimer] = useState<ReturnType<typeof setTimeout> | undefined>(
-    undefined
+  const [cart, setCart] = useState<HttpTypes.StoreCart | null>(
+    serverCart ?? null
   )
+  const [activeTimer, setActiveTimer] = useState<
+    ReturnType<typeof setTimeout> | undefined
+  >(undefined)
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
 
-  const open = () => setCartDropdownOpen(true)
+  const open = () => {
+    announceNavbarPanel("cart")
+    setCartDropdownOpen(true)
+  }
   const close = () => setCartDropdownOpen(false)
+
+  useNavbarPanel("cart", close)
 
   const totalItems = countItems(cart)
   const subtotal = cart?.subtotal ?? 0
@@ -77,7 +82,8 @@ const CartDropdown = ({
     }
 
     window.addEventListener(CART_UPDATED_EVENT, handleCartUpdated)
-    return () => window.removeEventListener(CART_UPDATED_EVENT, handleCartUpdated)
+    return () =>
+      window.removeEventListener(CART_UPDATED_EVENT, handleCartUpdated)
   }, [])
 
   const timedOpen = useCallback(() => {
@@ -85,13 +91,6 @@ const CartDropdown = ({
     const timer = setTimeout(close, 5000)
     setActiveTimer(timer)
   }, [])
-
-  const openAndCancel = () => {
-    if (activeTimer) {
-      clearTimeout(activeTimer)
-    }
-    open()
-  }
 
   // Clean up timer on unmount
   useEffect(() => {
@@ -120,40 +119,37 @@ const CartDropdown = ({
         close()
       }
     }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    document.addEventListener("pointerdown", handleClickOutside)
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close()
+    }
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside)
+      document.removeEventListener("keydown", escape)
+    }
   }, [])
 
-  const handleCartButtonClick = (e: React.MouseEvent) => {
-    // Mobil görünümde (<1024px) doğrudan sepet sayfasına git
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      e.preventDefault()
-      close()
-      const targetCountry =
-        (typeof countryCode === "string" && countryCode ? countryCode : "") ||
-        pathname.split("/")[1] ||
-        "tr"
-      router.push(`/${targetCountry}/cart`)
-      return
-    }
-
-    // Masaüstünde açılır menüyü aç / kapat
-    setCartDropdownOpen((prev) => !prev)
+  const handleCartButtonClick = () => {
+    if (activeTimer) clearTimeout(activeTimer)
+    announceNavbarPanel("cart")
+    setCartDropdownOpen((previous) => !previous)
   }
 
   return (
     <div
       ref={containerRef}
       className="flex items-center h-full z-[50] shrink-0"
-      onMouseEnter={openAndCancel}
-      onMouseLeave={close}
     >
-      <Popover className="relative flex items-center h-full">
-        <PopoverButton
+      <div className="relative flex items-center h-full">
+        <button
+          type="button"
+          aria-expanded={cartDropdownOpen}
+          aria-controls="navbar-cart-panel"
           className="relative w-10 h-10 flex items-center justify-center shrink-0 text-[#F3EFE7]/80 hover:text-[#B29460] transition-colors rounded-full hover:bg-white/5 focus:outline-none"
           data-testid="nav-cart-link"
-          aria-label={`Sepet (${totalItems})`}
-          title="Sepet"
+          aria-label={`${t("cart")} (${totalItems})`}
+          title={t("cart")}
           onClick={handleCartButtonClick}
         >
           <ShoppingBag className="w-5 h-5 text-current shrink-0" />
@@ -165,8 +161,8 @@ const CartDropdown = ({
               {totalItems}
             </span>
           )}
-          <span className="sr-only">{`Sepet (${totalItems})`}</span>
-        </PopoverButton>
+          <span className="sr-only">{`${t("cart")} (${totalItems})`}</span>
+        </button>
 
         <Transition
           show={cartDropdownOpen}
@@ -178,13 +174,13 @@ const CartDropdown = ({
           leaveFrom="opacity-100 translate-y-0"
           leaveTo="opacity-0 translate-y-1"
         >
-          <PopoverPanel
-            static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-brand-white border-x border-b border-brand-stone shadow-2xl rounded-b-lg w-[420px] text-brand-anthracite z-[50]"
+          <div
+            id="navbar-cart-panel"
+            className="fixed top-[76px] right-4 small:absolute small:top-[calc(100%+1px)] small:right-0 bg-brand-white border-x border-b border-brand-stone shadow-2xl rounded-b-lg w-[min(420px,calc(100vw-32px))] text-brand-anthracite z-[50]"
             data-testid="nav-cart-dropdown"
           >
             <div className="p-4 flex items-center justify-center">
-              <h3 className="text-large-semi">Sepet</h3>
+              <h3 className="text-large-semi">{t("cart")}</h3>
             </div>
             {cart && cart.items?.length ? (
               <>
@@ -197,7 +193,7 @@ const CartDropdown = ({
                     })
                     .map((item) => (
                       <div
-                        className="grid grid-cols-[122px_1fr] gap-x-4"
+                        className="grid grid-cols-[96px_minmax(0,1fr)] small:grid-cols-[122px_1fr] gap-x-4"
                         key={item.id}
                         data-testid="cart-item"
                       >
@@ -214,7 +210,7 @@ const CartDropdown = ({
                         <div className="flex flex-col justify-between flex-1">
                           <div className="flex flex-col flex-1">
                             <div className="flex items-start justify-between">
-                              <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
+                              <div className="flex min-w-0 flex-1 flex-col overflow-ellipsis whitespace-nowrap mr-4 small:w-[180px]">
                                 <h3 className="text-base-regular overflow-hidden text-ellipsis">
                                   <LocalizedClientLink
                                     href={`/products/${item.product_handle}`}
@@ -225,7 +221,7 @@ const CartDropdown = ({
                                 </h3>
                                 {item.metadata?.dtf_transfer ? (
                                   <span className="text-[11px] font-semibold text-brand-brown-dark whitespace-normal">
-                                    DTF transfer only. Garment not included.
+                                    {t("transferOnly")}
                                   </span>
                                 ) : (
                                   <LineItemOptions
@@ -238,7 +234,7 @@ const CartDropdown = ({
                                   data-testid="cart-item-quantity"
                                   data-value={item.quantity}
                                 >
-                                  Adet: {item.quantity}
+                                  {t("quantity")}: {item.quantity}
                                 </span>
                               </div>
                               <div className="flex justify-end">
@@ -255,7 +251,7 @@ const CartDropdown = ({
                             className="mt-1"
                             data-testid="cart-item-remove-button"
                           >
-                            Sil
+                            {t("remove")}
                           </DeleteButton>
                         </div>
                       </div>
@@ -264,8 +260,8 @@ const CartDropdown = ({
                 <div className="p-4 flex flex-col gap-y-4 text-small-regular">
                   <div className="flex items-center justify-between">
                     <span className="text-ui-fg-base font-semibold">
-                      Ara Toplam{" "}
-                      <span className="font-normal">(KDV hariç)</span>
+                      {t("subtotal")}{" "}
+                      <span className="font-normal">({t("excludingTax")})</span>
                     </span>
                     <span
                       className="text-large-semi"
@@ -284,7 +280,7 @@ const CartDropdown = ({
                     data-testid="go-to-cart-button"
                     onClick={close}
                   >
-                    Sepete Git
+                    {t("goToCart")}
                   </LocalizedClientLink>
                 </div>
               </>
@@ -294,22 +290,22 @@ const CartDropdown = ({
                   <div className="bg-gray-900 text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-white">
                     <span>0</span>
                   </div>
-                  <span>Sepetiniz şu anda boş.</span>
+                  <span>{t("cartEmpty")}</span>
                   <div>
                     <LocalizedClientLink
                       href="/store"
                       className="inline-flex items-center justify-center rounded-md font-semibold transition-colors bg-[#222325] text-white hover:bg-[#38393C] h-10 px-4 text-sm"
                       onClick={close}
                     >
-                      Ürünleri Keşfet
+                      {t("exploreProducts")}
                     </LocalizedClientLink>
                   </div>
                 </div>
               </div>
             )}
-          </PopoverPanel>
+          </div>
         </Transition>
-      </Popover>
+      </div>
     </div>
   )
 }

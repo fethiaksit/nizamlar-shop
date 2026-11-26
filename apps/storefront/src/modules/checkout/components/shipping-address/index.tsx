@@ -1,3 +1,4 @@
+import { TranslatedText } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
 import { Container } from "@modules/common/components/ui"
 import Checkbox from "@modules/common/components/checkbox"
@@ -206,7 +207,7 @@ const ShippingAddress = ({
               data-testid="shipping-province-input"
               className="h-11 w-full rounded-md border border-ui-border-base bg-ui-bg-field px-4 text-sm text-ui-fg-base"
             >
-              <option value="">Select US State...</option>
+              <option value=""><TranslatedText text="Select US State..." /></option>
               {US_STATES_AND_TERRITORIES.map((st) => (
                 <option key={st.code} value={st.code}>
                   {st.name} ({st.code})
@@ -230,16 +231,9 @@ const ShippingAddress = ({
           data-testid="us-customs-shipping-notice"
           className="mt-4 rounded-lg border border-brand-gold/50 bg-brand-cream-light p-3 text-xs text-brand-anthracite"
         >
-          <strong>US Air Express &amp; Customs Notice:</strong> Orders manufacture
-          in Türkiye and ship via tracked international air courier to all 50 US
-          states. Any applicable US import duties, customs clearance fees, or state
-          use taxes determined by US Customs (CBP) are disclosed at checkout / carrier
-          import per shipment value.
-          {formData["shipping_address.postal_code"] &&
+          <strong><TranslatedText text="US Air Express & Customs Notice:" /></strong><TranslatedText text="Orders manufacture in Türkiye and ship via tracked international air courier to all 50 US states. Any applicable US import duties, customs clearance fees, or state use taxes determined by US Customs (CBP) are disclosed at checkout / carrier import per shipment value." />{formData["shipping_address.postal_code"] &&
             !isValidUsZipCode(formData["shipping_address.postal_code"]) && (
-              <span className="block mt-1 font-bold text-[#BE123C]">
-                Please enter a valid 5-digit US ZIP code (e.g. 90210 or 90210-1234).
-              </span>
+              <span className="block mt-1 font-bold text-[#BE123C]"><TranslatedText text="Please enter a valid 5-digit US ZIP code (e.g. 90210 or 90210-1234)." /></span>
             )}
         </div>
       )}

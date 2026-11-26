@@ -1,4 +1,7 @@
 "use client"
+
+import { TranslatedText } from "@lib/i18n/client"
+
 import { RadioGroup } from "@headlessui/react"
 import { getPaymentInfo, isStripeLike } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
@@ -122,9 +125,7 @@ const Payment = ({
                 !isOpen && !paymentReady,
             }
           )}
-        >
-          Ödeme
-          {!isOpen && paymentReady && <CheckCircleSolid />}
+        ><TranslatedText text="Ödeme" />{!isOpen && paymentReady && <CheckCircleSolid />}
         </Heading>
         {!isOpen && paymentReady && (
           <Text>
@@ -132,9 +133,7 @@ const Payment = ({
               onClick={handleEdit}
               className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="edit-payment-button"
-            >
-              Düzenle
-            </button>
+            ><TranslatedText text="Düzenle" /></button>
           </Text>
         )}
       </div>
@@ -169,15 +168,11 @@ const Payment = ({
 
           {paidByGiftcard && (
             <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Ödeme Yöntemi
-              </Text>
+              <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Ödeme Yöntemi" /></Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
-              >
-                Hediye Çeki
-              </Text>
+              ><TranslatedText text="Hediye Çeki" /></Text>
             </div>
           )}
 
@@ -207,9 +202,7 @@ const Payment = ({
           {cart && paymentReady && activeSession ? (
             <div className="flex items-start gap-x-1 w-full">
               <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment method
-                </Text>
+                <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Payment method" /></Text>
                 <Text
                   className="txt-medium text-ui-fg-subtle"
                   data-testid="payment-method-summary"
@@ -219,9 +212,7 @@ const Payment = ({
                 </Text>
               </div>
               <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment details
-                </Text>
+                <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Payment details" /></Text>
                 <div
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
                   data-testid="payment-details-summary"
@@ -231,21 +222,17 @@ const Payment = ({
                       <CreditCard />
                     )}
                   </Container>
-                  <Text>Another step will appear</Text>
+                  <Text><TranslatedText text="Another step will appear" /></Text>
                 </div>
               </div>
             </div>
           ) : paidByGiftcard ? (
             <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
-              </Text>
+              <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Payment method" /></Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
-              >
-                Gift card
-              </Text>
+              ><TranslatedText text="Gift card" /></Text>
             </div>
           ) : null}
         </div>

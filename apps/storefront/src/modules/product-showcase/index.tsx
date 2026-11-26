@@ -1,5 +1,8 @@
 "use client"
 
+import { useTranslation, TranslatedText } from "@lib/i18n/client"
+import { localizedContent, translateText } from "@lib/i18n/dictionaries"
+
 import { useState } from "react"
 import dynamic from "next/dynamic"
 import type { HttpTypes } from "@medusajs/types"
@@ -15,7 +18,7 @@ const ProductViewer3D = dynamic(() => import("./product-viewer-3d"), {
       className="aura-viewer flex items-center justify-center text-xs font-semibold text-brand-brown"
       data-testid="product-viewer"
     >
-      3D Sahne Hazırlanıyor…
+      <TranslatedText text="3D Sahne Hazırlanıyor…" />
     </div>
   ),
 })
@@ -45,9 +48,24 @@ export default function AuraProductShowcase({
   region: HttpTypes.StoreRegion
   countryCode: string
 }) {
+  const { locale } = useTranslation()
+  const tx = (text: string) => translateText(locale, text)
+
+  const title = localizedContent(
+    product.title,
+    product.metadata,
+    "title",
+    locale
+  )
+  const description = localizedContent(
+    product.description,
+    product.metadata,
+    "description",
+    locale
+  )
   const hasModel = isTshirt(product)
   const [variant, setVariant] = useState(
-    product.variants?.find(isVariantInStock) || product.variants?.[0],
+    product.variants?.find(isVariantInStock) || product.variants?.[0]
   )
   const [previewColorHex, setPreviewColorHex] = useState<string | null>(null)
   const [tab, setTab] = useState<"3d" | "gallery">(hasModel ? "3d" : "gallery")
@@ -56,29 +74,35 @@ export default function AuraProductShowcase({
     url: normalizeGalleryUrl(img.url) || img.url,
   }))
   const [image, setImage] = useState(
-    normalizeGalleryUrl(product.images?.[0]?.url || product.thumbnail),
+    normalizeGalleryUrl(product.images?.[0]?.url || product.thumbnail)
   )
   const metadata = product.metadata || {}
   const features = [metadata.fabric, metadata.cut, metadata.wash_care].filter(
-    (v): v is string => typeof v === "string",
+    (v): v is string => typeof v === "string"
   )
   return (
-    <article className="aura-product" data-testid="aura-product" lang="tr">
-      <nav className="aura-breadcrumb" aria-label="İçerik yolu">
-        <LocalizedClientLink href="/store">Koleksiyon</LocalizedClientLink>
+    <article className="aura-product" data-testid="aura-product" lang={locale}>
+      <nav className="aura-breadcrumb" aria-label={tx("İçerik yolu")}>
+        <LocalizedClientLink href="/store">
+          <TranslatedText text={tx("Koleksiyon")} />
+        </LocalizedClientLink>
         <span>/</span>
-        <span>{product.title}</span>
+        <span>{title}</span>
       </nav>
       <div className="aura-grid">
         <div className="aura-visuals">
-          <div className="aura-tabs" role="tablist" aria-label="Ürün görünümü">
+          <div
+            className="aura-tabs"
+            role="tablist"
+            aria-label={tx("Ürün görünümü")}
+          >
             {hasModel && (
               <button
                 role="tab"
                 aria-selected={tab === "3d"}
                 onClick={() => setTab("3d")}
               >
-                3D İnceleme
+                <TranslatedText text="3D İnceleme" />
               </button>
             )}
             <button
@@ -86,7 +110,7 @@ export default function AuraProductShowcase({
               aria-selected={tab === "gallery"}
               onClick={() => setTab("gallery")}
             >
-              Ürün Galerisi
+              <TranslatedText text="Ürün Galerisi" />
             </button>
           </div>
           {tab === "3d" ? (
@@ -96,14 +120,21 @@ export default function AuraProductShowcase({
           ) : (
             <div className="aura-viewer aura-photo">
               {image ? (
-                <img src={image} alt={product.title} />
+                <img src={image} alt={title} />
               ) : (
-                <p>Bu ürün için görsel henüz eklenmedi.</p>
+                <p>
+                  <TranslatedText
+                    text={tx("Bu ürün için görsel henüz eklenmedi.")}
+                  />
+                </p>
               )}
             </div>
           )}
           {!!normalizedImages.length && (
-            <div className="aura-thumbnails" aria-label="Ürün fotoğrafları">
+            <div
+              className="aura-thumbnails"
+              aria-label={tx("Ürün fotoğrafları")}
+            >
               {normalizedImages.map((img, i) => (
                 <button
                   key={img.id || img.url}
@@ -121,14 +152,16 @@ export default function AuraProductShowcase({
           )}
           <p className="aura-footnote">
             {hasModel
-              ? "3D görünüm ürün formunu ve seçili rengi gösterir. Kumaş tonu ekranınıza göre değişebilir."
-              : "Ürünün gerçek fotoğraflarını inceleyin."}
+              ? tx(
+                  "3D görünüm ürün formunu ve seçili rengi gösterir. Kumaş tonu ekranınıza göre değişebilir."
+                )
+              : tx("Ürünün gerçek fotoğraflarını inceleyin.")}
           </p>
         </div>
         <div className="aura-details">
           <p className="studio-eyebrow">NİZAMLAR / ESSENTIALS</p>
-          <h1>{product.title}</h1>
-          <p className="aura-description">{product.description}</p>
+          <h1>{title}</h1>
+          <p className="aura-description">{description}</p>
           <ProductActions
             product={product}
             region={region}
@@ -144,19 +177,23 @@ export default function AuraProductShowcase({
             ))}
           </div>
           <details className="aura-care">
-            <summary>Ürün ve bakım bilgileri</summary>
+            <summary>
+              <TranslatedText text={tx("Ürün ve bakım bilgileri")} />
+            </summary>
             <p>
               {String(
                 metadata.wash_care ||
-                  "Bakım ve yıkama talimatları için ürün etiketini kontrol edin.",
+                  tx(
+                    "Bakım ve yıkama talimatları için ürün etiketini kontrol edin."
+                  )
               )}
             </p>
             <LocalizedClientLink href="/shipping">
-              Teslimat bilgileri
+              <TranslatedText text="Teslimat bilgileri" />
             </LocalizedClientLink>{" "}
             ·{" "}
             <LocalizedClientLink href="/returns">
-              İade koşulları
+              <TranslatedText text="İade koşulları" />
             </LocalizedClientLink>
           </details>
         </div>

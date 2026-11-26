@@ -1,19 +1,20 @@
 "use client"
 
+import { useTranslation } from "@lib/i18n/client"
+
 import React, { useState } from "react"
 import { sdk } from "@lib/config"
-import { DTF_GARMENT_DISCLAIMER } from "@lib/data/dtf"
 
-const STAGE_LABELS: Record<string, string> = {
-  payment_confirmed: "Payment Confirmed",
-  design_review: "Artwork & DPI Review",
-  ready_for_printing: "Queued for RIP",
-  printing: "Printing on DTF Roll",
-  quality_control: "Adhesive & QC Check",
-  packed: "Protective Tube Packed",
-  shipped: "Shipped to USA",
-  delivered: "Delivered",
-}
+const STAGE_LABELS = {
+  payment_confirmed: "content088",
+  design_review: "content089",
+  ready_for_printing: "content090",
+  printing: "content091",
+  quality_control: "content092",
+  packed: "content093",
+  shipped: "content094",
+  delivered: "content095",
+} as const
 
 interface TrackingResponse {
   tracking: {
@@ -36,11 +37,14 @@ interface TrackingResponse {
 }
 
 export default function OrderTrackingClient() {
+  const { t } = useTranslation()
   const [refInput, setRefInput] = useState("")
   const [emailInput, setEmailInput] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
-  const [result, setResult] = useState<TrackingResponse["tracking"] | null>(null)
+  const [result, setResult] = useState<TrackingResponse["tracking"] | null>(
+    null,
+  )
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,11 +63,7 @@ export default function OrderTrackingClient() {
       )
       setResult(data.tracking)
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No matching DTF order found for that order reference and email.",
-      )
+      setError(err instanceof Error ? err.message : t("content032"))
     } finally {
       setLoading(false)
     }
@@ -81,14 +81,13 @@ export default function OrderTrackingClient() {
       <div className="mx-auto max-w-3xl flex flex-col gap-6">
         <div className="rounded-2xl bg-brand-anthracite text-brand-cream-light p-8 border border-brand-gold/50">
           <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-gold block mb-2">
-            LIVE PRODUCTION &amp; US COURIER TRACKING
+            {t("content025")}
           </span>
           <h1 className="text-3xl font-extrabold tracking-tight mb-2">
-            Track Your DTF Transfer Order
+            {t("content026")}
           </h1>
           <p className="text-sm text-brand-cream-light/85">
-            Enter your Order Number (e.g. #US-1001) or DTF Production Reference
-            along with the checkout email address. {DTF_GARMENT_DISCLAIMER}
+            {t("trackingIntro")} {t("contentDisclaimer")}
           </p>
         </div>
 
@@ -98,7 +97,7 @@ export default function OrderTrackingClient() {
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1 text-xs font-bold text-brand-anthracite">
-              <span>Order # or Production Ref</span>
+              <span>{t("content027")}</span>
               <input
                 type="text"
                 required
@@ -110,7 +109,7 @@ export default function OrderTrackingClient() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-bold text-brand-anthracite">
-              <span>Checkout Email</span>
+              <span>{t("content028")}</span>
               <input
                 type="email"
                 required
@@ -128,7 +127,7 @@ export default function OrderTrackingClient() {
             data-testid="tracking-submit-btn"
             className="w-fit rounded-lg bg-brand-anthracite hover:bg-brand-brown px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-brand-cream-light border border-brand-gold"
           >
-            {loading ? "Checking Status…" : "Check Order Status"}
+            {loading ? t("content030") : t("content031")}
           </button>
 
           {error && (
@@ -153,15 +152,18 @@ export default function OrderTrackingClient() {
                   REF: {result.productionRef} · ORDER {result.orderName}
                 </span>
                 <h2 className="text-xl font-extrabold text-brand-anthracite">
-                  {STAGE_LABELS[result.state] || result.state}
+                  {STAGE_LABELS[result.state as keyof typeof STAGE_LABELS]
+                    ? t(STAGE_LABELS[result.state as keyof typeof STAGE_LABELS])
+                    : result.state}
                 </h2>
               </div>
               <div className="text-right text-xs font-semibold text-brand-brown-dark">
                 <span className="block">
-                  {result.widthIn}&quot; × {result.heightIn}&quot; · {result.quantity} pcs
+                  {result.widthIn}&quot; × {result.heightIn}&quot; ·{" "}
+                  {result.quantity} pcs
                 </span>
                 <span>
-                  Destination: {result.shippingState || ""}{" "}
+                  {t("trackingDestination")}: {result.shippingState || ""}{" "}
                   {result.shippingCountry}
                 </span>
               </div>
@@ -183,7 +185,9 @@ export default function OrderTrackingClient() {
                     <span className="font-mono text-[10px] block opacity-75">
                       0{idx + 1}
                     </span>
-                    {STAGE_LABELS[st] || st}
+                    {STAGE_LABELS[st as keyof typeof STAGE_LABELS]
+                      ? t(STAGE_LABELS[st as keyof typeof STAGE_LABELS])
+                      : st}
                   </div>
                 )
               })}
@@ -206,7 +210,7 @@ export default function OrderTrackingClient() {
                     rel="noreferrer"
                     className="rounded-md bg-brand-anthracite px-4 py-2 font-bold text-brand-cream-light border border-brand-gold"
                   >
-                    Open Carrier Tracking ↗
+                    {t("content029")}
                   </a>
                 )}
               </div>

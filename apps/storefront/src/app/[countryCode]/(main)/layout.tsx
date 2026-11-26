@@ -1,3 +1,5 @@
+import { getTranslation } from "@lib/i18n/server"
+import { LanguageProvider } from "@lib/i18n/client"
 import { Metadata } from "next"
 
 import { listCartOptions, retrieveCart } from "@lib/data/cart"
@@ -18,6 +20,7 @@ export default async function PageLayout(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
+  const { locale } = await getTranslation(countryCode)
   const customer = await retrieveCustomer()
   const cart = await retrieveCart()
   let shippingOptions: StoreCartShippingOption[] = []
@@ -29,7 +32,7 @@ export default async function PageLayout(props: {
   }
 
   return (
-    <>
+    <LanguageProvider locale={locale}>
       <Nav countryCode={countryCode} />
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />
@@ -44,6 +47,6 @@ export default async function PageLayout(props: {
       )}
       {props.children}
       <Footer countryCode={countryCode} />
-    </>
+    </LanguageProvider>
   )
 }

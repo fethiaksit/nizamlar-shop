@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslation } from "@lib/i18n/client"
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { addDtfTransferToCart } from "@lib/data/cart"
 import {
@@ -36,10 +38,10 @@ const FALLBACK_LENGTH_TIERS: DtfGangSheetLengthTier[] = [
 ]
 
 const BACKDROP_MODES = [
-  { code: "grid", label: "Transparent Grid", hex: "transparent" },
-  { code: "anthracite", label: "Anthracite Fabric", hex: "#222325" },
-  { code: "cream", label: "Off-White Fabric", hex: "#FAF9F6" },
-  { code: "gold", label: "Warm Gold Fabric", hex: "#B29460" },
+  { code: "grid", label: "content071", hex: "transparent" },
+  { code: "anthracite", label: "content072", hex: "#222325" },
+  { code: "cream", label: "content073", hex: "#FAF9F6" },
+  { code: "gold", label: "content074", hex: "#B29460" },
 ] as const
 
 const BASE_PX_PER_INCH = 24
@@ -124,6 +126,7 @@ export default function GangSheetBuilder({
   countryCode: string
   carrierVariantId?: string
 }) {
+  const { t } = useTranslation()
   const [rule, setRule] = useState<DtfPricingRule | null>(null)
   const [unit, setUnit] = useState<DtfDimensionUnit>("in")
   const [sheetLengthIn, setSheetLengthIn] = useState<number>(24)
@@ -139,9 +142,8 @@ export default function GangSheetBuilder({
     x: 0,
     y: 0,
   })
-  const [backdrop, setBackdrop] = useState<
-    (typeof BACKDROP_MODES)[number]["code"]
-  >("grid")
+  const [backdrop, setBackdrop] =
+    useState<(typeof BACKDROP_MODES)[number]["code"]>("grid")
   const [guides, setGuides] = useState<AlignmentGuide[]>([])
   const [quote, setQuote] = useState<DtfVerifiedQuote | null>(null)
   const [allowLowDpi, setAllowLowDpi] = useState<boolean>(false)
@@ -304,7 +306,7 @@ export default function GangSheetBuilder({
 
     for (const file of Array.from(fileList)) {
       if (file.size > 25 * 1024 * 1024) {
-        setStatusMessage(`Skipped ${file.name}: exceeds 25 MB maximum.`)
+        setStatusMessage(t("uploadTooLarge").replace("{file}", file.name))
         continue
       }
       const lower = (file.type || file.name).toLowerCase()
@@ -313,7 +315,7 @@ export default function GangSheetBuilder({
       const isJpg = lower.includes("jp")
       const isWebp = lower.includes("webp")
       if (!isSvg && !isPng && !isJpg && !isWebp) {
-        setStatusMessage(`Unsupported file format: ${file.name}`)
+        setStatusMessage(t("uploadUnsupported").replace("{file}", file.name))
         continue
       }
 
@@ -344,11 +346,7 @@ export default function GangSheetBuilder({
           })
           pixelWidth = Math.max(1, img.naturalWidth || 600)
           pixelHeight = Math.max(1, img.naturalHeight || 600)
-          mimeType = isWebp
-            ? "image/webp"
-            : isJpg
-              ? "image/jpeg"
-              : "image/png"
+          mimeType = isWebp ? "image/webp" : isJpg ? "image/jpeg" : "image/png"
         }
 
         const aspect = Math.max(0.1, pixelWidth / pixelHeight)
@@ -388,7 +386,9 @@ export default function GangSheetBuilder({
         })
       } catch (err) {
         setStatusMessage(
-          err instanceof Error ? err.message : `Could not load ${file.name}`,
+          err instanceof Error
+            ? err.message
+            : t("uploadFailed").replace("{file}", file.name),
         )
       }
     }
@@ -412,7 +412,9 @@ export default function GangSheetBuilder({
       commitItems(nested.placedItems, true)
       setSelectedId(addedCanvasItems[addedCanvasItems.length - 1].id)
       setStatusMessage(
-        `Added ${addedCanvasItems.length} artwork(s) and auto-nested onto ${sheetWidthIn}" roll.`,
+        t("uploadAdded")
+          .replace("{count}", String(addedCanvasItems.length))
+          .replace("{width}", String(sheetWidthIn)),
       )
     }
   }
@@ -434,7 +436,9 @@ export default function GangSheetBuilder({
     }
     commitItems(nested.placedItems, true)
     setStatusMessage(
-      `Auto-nested ${items.length} transfer(s). Required length: ${nested.requiredLengthIn.toFixed(1)}".`,
+      t("autoNested")
+        .replace("{count}", String(items.length))
+        .replace("{length}", nested.requiredLengthIn.toFixed(1)),
     )
   }
 
@@ -459,7 +463,7 @@ export default function GangSheetBuilder({
       if (nextTier) setSheetLengthIn(nextTier.length_in)
     }
     commitItems(nested.placedItems, true)
-    setStatusMessage(`Duplicated +${copies} copy/copies and auto-nested.`)
+    setStatusMessage(t("copiesAdded").replace("{count}", String(copies)))
   }
 
   const updateSelectedItem = (
@@ -548,7 +552,7 @@ export default function GangSheetBuilder({
   const handleExportTransparentPng = async () => {
     if (!items.length || busy) return
     setBusy(true)
-    setStatusMessage("Rendering 300-DPI transparent gang sheet PNG…")
+    setStatusMessage(t("content062"))
     try {
       const exported = await exportGangSheetTransparentPng({
         items,
@@ -561,12 +565,12 @@ export default function GangSheetBuilder({
       a.download = `nizamlar-gang-sheet-${sheetWidthIn}x${sheetLengthIn}in-transparent.png`
       a.click()
       setStatusMessage(
-        `Exported print-ready transparent PNG (${exported.pixelWidth} × ${exported.pixelHeight} px).`,
+        t("pngExported")
+          .replace("{width}", String(exported.pixelWidth))
+          .replace("{height}", String(exported.pixelHeight)),
       )
     } catch (err) {
-      setStatusMessage(
-        err instanceof Error ? err.message : "Could not export gang sheet PNG.",
-      )
+      setStatusMessage(err instanceof Error ? err.message : t("content063"))
     } finally {
       setBusy(false)
     }
@@ -614,22 +618,16 @@ export default function GangSheetBuilder({
     async (): Promise<SavedGangSheetResponse | null> => {
       if (!items.length || busy) return null
       if (!validation.isValid) {
-        setStatusMessage(
-          "Resolve overlapping or out-of-bounds artworks (or click Auto-Nest) before saving.",
-        )
+        setStatusMessage(t("content064"))
         return null
       }
       if (validation.lowDpiIds.length > 0 && !allowLowDpi) {
-        setStatusMessage(
-          "One or more items are below 150 DPI. Scale them down, replace artwork, or confirm low-DPI override.",
-        )
+        setStatusMessage(t("content065"))
         return null
       }
 
       setBusy(true)
-      setStatusMessage(
-        "Generating transparent 300-DPI print sheet & verifying server layout…",
-      )
+      setStatusMessage(t("content066"))
       try {
         const exported = await exportGangSheetTransparentPng({
           items,
@@ -661,16 +659,10 @@ export default function GangSheetBuilder({
         })
         setSavedSheet(saved)
         setQuote(saved.quote)
-        setStatusMessage(
-          `Gang sheet saved (${saved.designAsset.id} · ${sheetWidthIn}" × ${sheetLengthIn}"). ${DTF_GARMENT_DISCLAIMER}`,
-        )
+        setStatusMessage(t("sheetSaved"))
         return saved
       } catch (err) {
-        setStatusMessage(
-          err instanceof Error
-            ? err.message
-            : "Server rejected gang sheet layout.",
-        )
+        setStatusMessage(err instanceof Error ? err.message : t("content067"))
         return null
       } finally {
         setBusy(false)
@@ -679,7 +671,7 @@ export default function GangSheetBuilder({
 
   const handleAddGangSheetToCart = async () => {
     if (!carrierVariantId) {
-      setStatusMessage("No carrier variant available for cart checkout.")
+      setStatusMessage(t("content068"))
       return
     }
     let currentSaved = savedSheet
@@ -689,7 +681,7 @@ export default function GangSheetBuilder({
     }
 
     setBusy(true)
-    setStatusMessage("Adding verified DTF gang sheet to cart…")
+    setStatusMessage(t("content069"))
     try {
       await addDtfTransferToCart({
         variantId: carrierVariantId,
@@ -704,15 +696,9 @@ export default function GangSheetBuilder({
         countryCode,
       })
       notifyCartUpdated()
-      setStatusMessage(
-        `Added ${quantity} × (${sheetWidthIn}" × ${sheetLengthIn}") DTF Gang Sheet to cart! ${DTF_GARMENT_DISCLAIMER}`,
-      )
+      setStatusMessage(t("sheetCartAdded").replace("{count}", String(quantity)))
     } catch (err) {
-      setStatusMessage(
-        err instanceof Error
-          ? err.message
-          : "Could not add gang sheet to cart.",
-      )
+      setStatusMessage(err instanceof Error ? err.message : t("content070"))
     } finally {
       setBusy(false)
     }
@@ -745,16 +731,16 @@ export default function GangSheetBuilder({
       <div className="mx-auto max-w-[1440px] mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-brand-stone pb-5">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-brand-brown block mb-1">
-            NIZAMLAR / US DTF PRODUCTION STUDIO
+            {t("content033")}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-anthracite tracking-tight">
-            DTF Gang Sheet Builder ({sheetWidthIn}&quot; Roll)
+            {t("gangHeading")} ({sheetWidthIn}&quot;)
           </h1>
           <p
             data-testid="gang-sheet-disclaimer"
             className="mt-1.5 inline-flex items-center gap-2 rounded-md bg-brand-anthracite px-3 py-1 text-xs font-bold text-brand-cream-light border border-brand-gold"
           >
-            {DTF_GARMENT_DISCLAIMER}
+            {t("contentDisclaimer")}
           </p>
         </div>
 
@@ -764,18 +750,18 @@ export default function GangSheetBuilder({
               data-testid="gang-sheet-rip-notice"
               className="rounded-md border border-brand-gold/60 bg-brand-white px-3 py-1.5 text-[11px] font-semibold text-brand-brown-dark"
             >
-              Default {sheetWidthIn}&quot; roll width active (Admin RIP verification configurable)
+              {t("gangRipNotice").replace("{width}", String(sheetWidthIn))}
             </span>
           )}
           <div className="rounded-xl bg-brand-anthracite px-4 py-2.5 text-brand-cream-light border border-brand-gold shadow-sm">
             <span className="text-[10px] uppercase tracking-wider text-brand-gold block font-bold">
-              Verified Sheet Quote
+              {t("content034")}
             </span>
             <strong
               data-testid="gang-sheet-live-price"
               className="text-lg font-extrabold"
             >
-              {quote ? `${quote.subtotalFormatted} USD` : "Calculating…"}
+              {quote ? `${quote.subtotalFormatted} USD` : t("content052")}
             </strong>
           </div>
         </div>
@@ -788,7 +774,7 @@ export default function GangSheetBuilder({
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3.5">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
-                01 / Roll Size &amp; Units
+                {t("content035")}
               </h2>
               <div className="flex rounded-md border border-brand-stone overflow-hidden text-[11px] font-bold">
                 {(["in", "cm"] as const).map((u) => (
@@ -810,7 +796,9 @@ export default function GangSheetBuilder({
             </div>
 
             <label className="flex flex-col gap-1 text-xs font-bold text-brand-anthracite">
-              <span>{sheetWidthIn}&quot; Film Length</span>
+              <span>
+                {sheetWidthIn}&quot; {t("gangFilmLength")}
+              </span>
               <select
                 value={sheetLengthIn}
                 data-testid="gang-sheet-length-select"
@@ -830,7 +818,7 @@ export default function GangSheetBuilder({
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-bold text-brand-anthracite">
-              <span>Sheet Quantity</span>
+              <span>{t("content036")}</span>
               <input
                 type="number"
                 min={1}
@@ -839,7 +827,10 @@ export default function GangSheetBuilder({
                 data-testid="gang-sheet-qty-input"
                 onChange={(e) => {
                   setQuantity(
-                    Math.max(1, Math.min(1000, Math.floor(Number(e.target.value) || 1))),
+                    Math.max(
+                      1,
+                      Math.min(1000, Math.floor(Number(e.target.value) || 1)),
+                    ),
                   )
                   setSavedSheet(null)
                 }}
@@ -851,7 +842,7 @@ export default function GangSheetBuilder({
           {/* Upload Dropzone & Artwork Bin */}
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
-              02 / Upload Artworks
+              {t("content037")}
             </h2>
             <button
               type="button"
@@ -866,10 +857,10 @@ export default function GangSheetBuilder({
             >
               <span className="block text-lg font-bold text-brand-gold">+</span>
               <strong className="block text-xs font-extrabold text-brand-anthracite">
-                Upload Multiple Artworks
+                {t("content038")}
               </strong>
               <span className="text-[11px] text-brand-brown-dark">
-                PNG, WebP, SVG, JPG · 300 DPI Recommended
+                {t("content039")}
               </span>
             </button>
 
@@ -900,7 +891,10 @@ export default function GangSheetBuilder({
                       onClick={() => {
                         const defaultWIn = Math.min(
                           10,
-                          Math.max(2, Number((art.pixelWidth / 300).toFixed(2))),
+                          Math.max(
+                            2,
+                            Number((art.pixelWidth / 300).toFixed(2)),
+                          ),
                         )
                         const nextItem: GangSheetCanvasItem = {
                           id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -913,7 +907,9 @@ export default function GangSheetBuilder({
                           xIn: minMarginIn,
                           yIn: minMarginIn,
                           widthIn: defaultWIn,
-                          heightIn: Number((defaultWIn / art.aspect).toFixed(2)),
+                          heightIn: Number(
+                            (defaultWIn / art.aspect).toFixed(2),
+                          ),
                           rotationDeg: 0,
                         }
                         const nested = autoNestClientGangSheet(
@@ -925,7 +921,7 @@ export default function GangSheetBuilder({
                       }}
                       className="rounded bg-brand-anthracite px-2.5 py-1 text-[11px] font-bold text-brand-cream-light hover:bg-brand-brown shrink-0"
                     >
-                      + Add
+                      {t("content040")}
                     </button>
                   </div>
                 ))}
@@ -946,7 +942,7 @@ export default function GangSheetBuilder({
                 onClick={handleAutoNest}
                 className="rounded-lg bg-brand-anthracite px-3 py-1.5 text-xs font-bold text-brand-cream-light border border-brand-gold disabled:opacity-40"
               >
-                Auto-Nest Sheet
+                {t("content041")}
               </button>
               <button
                 type="button"
@@ -955,7 +951,7 @@ export default function GangSheetBuilder({
                 onClick={handleUndo}
                 className="rounded-lg border border-brand-stone bg-brand-cream-light px-2.5 py-1.5 text-xs font-bold text-brand-anthracite disabled:opacity-40"
               >
-                Undo
+                {t("content042")}
               </button>
               <button
                 type="button"
@@ -964,14 +960,14 @@ export default function GangSheetBuilder({
                 onClick={handleRedo}
                 className="rounded-lg border border-brand-stone bg-brand-cream-light px-2.5 py-1.5 text-xs font-bold text-brand-anthracite disabled:opacity-40"
               >
-                Redo
+                {t("content043")}
               </button>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs font-bold">
               <button
                 type="button"
-                aria-label="Zoom out"
+                aria-label={t("content053")}
                 onClick={() =>
                   setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))
                 }
@@ -984,7 +980,7 @@ export default function GangSheetBuilder({
               </span>
               <button
                 type="button"
-                aria-label="Zoom in"
+                aria-label={t("content054")}
                 onClick={() =>
                   setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))
                 }
@@ -1000,7 +996,7 @@ export default function GangSheetBuilder({
                 }}
                 className="rounded border border-brand-stone bg-brand-cream-light px-2 py-1 text-[11px]"
               >
-                Reset View
+                {t("content044")}
               </button>
             </div>
           </div>
@@ -1022,7 +1018,7 @@ export default function GangSheetBuilder({
                       : "border-brand-stone bg-brand-white text-brand-anthracite"
                   }`}
                 >
-                  {m.label}
+                  {t(m.label)}
                 </button>
               ))}
             </div>
@@ -1212,7 +1208,7 @@ export default function GangSheetBuilder({
           {/* Selected Item Inspector */}
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
-              03 / Transform &amp; Duplicate
+              {t("content045")}
             </h2>
 
             {selectedItem ? (
@@ -1236,7 +1232,7 @@ export default function GangSheetBuilder({
                       onClick={() => handleDuplicateSelected(count)}
                       className="rounded-md border border-brand-stone bg-brand-cream-light hover:border-brand-gold py-1.5 text-xs font-bold text-brand-anthracite"
                     >
-                      +{count} Copy
+                      +{count} {t("gangCopy")}
                     </button>
                   ))}
                 </div>
@@ -1244,7 +1240,7 @@ export default function GangSheetBuilder({
                 {/* Scale Width & Height */}
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-brand-brown-dark">
-                    Dimensions ({unit})
+                    {t("gangDimensions")} ({unit})
                   </span>
                   <label className="flex items-center gap-1 text-[10px] font-semibold cursor-pointer">
                     <input
@@ -1252,13 +1248,15 @@ export default function GangSheetBuilder({
                       checked={lockAspect}
                       onChange={(e) => setLockAspect(e.target.checked)}
                     />
-                    Lock Ratio
+                    {t("content046")}
                   </label>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <label className="flex flex-col gap-0.5 text-[10px] font-bold">
-                    <span>Width ({unit})</span>
+                    <span>
+                      {t("gangWidth")} ({unit})
+                    </span>
                     <input
                       type="number"
                       step="0.1"
@@ -1288,7 +1286,9 @@ export default function GangSheetBuilder({
                     />
                   </label>
                   <label className="flex flex-col gap-0.5 text-[10px] font-bold">
-                    <span>Height ({unit})</span>
+                    <span>
+                      {t("gangHeight")} ({unit})
+                    </span>
                     <input
                       type="number"
                       step="0.1"
@@ -1322,8 +1322,10 @@ export default function GangSheetBuilder({
                 {/* Rotation */}
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span>Rotation</span>
-                    <span className="font-mono">{selectedItem.rotationDeg}°</span>
+                    <span>{t("content047")}</span>
+                    <span className="font-mono">
+                      {selectedItem.rotationDeg}°
+                    </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
@@ -1374,12 +1376,12 @@ export default function GangSheetBuilder({
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
                   {(
                     [
-                      ["left", "Align L"],
-                      ["center", "Center X"],
-                      ["right", "Align R"],
-                      ["top", "Align T"],
-                      ["middle", "Center Y"],
-                      ["bottom", "Align B"],
+                      ["left", "alignL"],
+                      ["center", "centerX"],
+                      ["right", "alignR"],
+                      ["top", "alignT"],
+                      ["middle", "centerY"],
+                      ["bottom", "alignB"],
                     ] as const
                   ).map(([code, label]) => (
                     <button
@@ -1388,7 +1390,7 @@ export default function GangSheetBuilder({
                       onClick={() => handleAlignSelected(code)}
                       className="rounded border border-brand-stone bg-brand-cream-light py-1 text-[11px] font-semibold hover:border-brand-gold"
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -1404,13 +1406,12 @@ export default function GangSheetBuilder({
                   }}
                   className="mt-1 w-full rounded-lg border border-[#FECDD3] bg-[#FFF1F2] py-1.5 text-xs font-bold text-[#BE123C]"
                 >
-                  Remove Selected Item
+                  {t("content048")}
                 </button>
               </>
             ) : (
               <p className="text-xs text-brand-brown-dark leading-relaxed">
-                Upload artwork or click any placed graphic on the {sheetWidthIn}
-                &quot; sheet to duplicate, scale, rotate, or align.
+                {t("gangSelectHelp")}
               </p>
             )}
           </div>
@@ -1421,12 +1422,12 @@ export default function GangSheetBuilder({
             className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3"
           >
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
-              04 / Pre-Flight Check &amp; Order
+              {t("content049")}
             </h2>
 
             <div className="rounded-xl bg-brand-cream-light border border-brand-stone p-3 text-xs flex flex-col gap-1.5">
               <div className="flex justify-between">
-                <span>Overlap Collisions:</span>
+                <span>{t("content050")}</span>
                 <strong
                   className={
                     validation.overlapIds.length > 0
@@ -1435,12 +1436,14 @@ export default function GangSheetBuilder({
                   }
                 >
                   {validation.overlapIds.length === 0
-                    ? "0 (Clear)"
-                    : `${validation.overlapIds.length} Overlapping`}
+                    ? t("content055")
+                    : `${validation.overlapIds.length} ${t("gangOverlapping")}`}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span>Roll Bounds &amp; {minMarginIn}&quot; Margin:</span>
+                <span>
+                  {t("gangBounds")} ({minMarginIn}&quot;):
+                </span>
                 <strong
                   className={
                     validation.outOfBoundsIds.length +
@@ -1453,16 +1456,18 @@ export default function GangSheetBuilder({
                   {validation.outOfBoundsIds.length +
                     validation.marginViolationIds.length ===
                   0
-                    ? "Pass"
-                    : "Out of Safe Area"}
+                    ? t("content056")
+                    : t("content057")}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span>Min Gap ({minGapIn}&quot;):</span>
+                <span>
+                  {t("gangGap")} ({minGapIn}&quot;):
+                </span>
                 <strong className="text-brand-anthracite">
                   {validation.gapViolationIds.length === 0
-                    ? "Optimal"
-                    : `${validation.gapViolationIds.length} Tight`}
+                    ? t("content058")
+                    : `${validation.gapViolationIds.length} ${t("gangTight")}`}
                 </strong>
               </div>
             </div>
@@ -1476,8 +1481,8 @@ export default function GangSheetBuilder({
                   className="mt-0.5"
                 />
                 <span>
-                  Approve {validation.lowDpiIds.length} item(s) below{" "}
-                  {minAcceptableDpi} DPI
+                  {t("gangApproveLowDpi")} ({validation.lowDpiIds.length} / &lt;
+                  {minAcceptableDpi} DPI)
                 </span>
               </label>
             )}
@@ -1490,7 +1495,7 @@ export default function GangSheetBuilder({
                   onClick={handleExportDraftJson}
                   className="rounded-lg border border-brand-stone bg-brand-cream-light py-2 text-[11px] font-bold text-brand-anthracite disabled:opacity-40"
                 >
-                  Save Draft JSON
+                  {t("content051")}
                 </button>
                 <button
                   type="button"
@@ -1510,7 +1515,7 @@ export default function GangSheetBuilder({
                 onClick={() => void persistGangSheetOnServer()}
                 className="w-full rounded-lg border border-brand-anthracite bg-brand-white py-2 text-xs font-bold text-brand-anthracite hover:bg-brand-cream disabled:opacity-40"
               >
-                {busy ? "Processing…" : "Validate & Save Gang Sheet"}
+                {busy ? t("content059") : t("content060")}
               </button>
 
               <button
@@ -1521,8 +1526,8 @@ export default function GangSheetBuilder({
                 className="w-full rounded-lg border border-brand-gold bg-brand-anthracite hover:bg-brand-brown py-3 text-xs font-extrabold text-brand-cream-light shadow-md disabled:opacity-40"
               >
                 {busy
-                  ? "Adding…"
-                  : `Add Gang Sheet to Cart · ${
+                  ? t("content061")
+                  : `${t("gangAdd")} · ${
                       quote ? `${quote.subtotalFormatted} USD` : "…"
                     }`}
               </button>

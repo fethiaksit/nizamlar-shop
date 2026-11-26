@@ -1,3 +1,4 @@
+import { getTranslation } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -6,6 +7,7 @@ export default async function Footer({
 }: {
   countryCode?: string
 } = {}) {
+  const { t } = await getTranslation(countryCode)
   const isUs = (countryCode || "").toLowerCase() === "us"
   const categories = await listCategories({
     fields: "id,name,handle,parent_category_id",
@@ -16,35 +18,30 @@ export default async function Footer({
         <div className="content-container brand-footer-grid">
           <div>
             <LocalizedClientLink href="/" className="brand-footer-logo">
-              NIZAMLAR DTF USA<span>DIRECT-TO-FILM TRANSFER STUDIO</span>
+              NIZAMLAR DTF USA<span>{t("footerStudio")}</span>
             </LocalizedClientLink>
-            <p>
-              DTF transfer only. Garment not included. Crafted in Türkiye &amp;
-              express shipped across all 50 US states.
-            </p>
+            <p>{t("footerDescription")}</p>
           </div>
           <div>
-            <h3>DTF Transfers</h3>
+            <h3>{t("shopTransfers")}</h3>
             <LocalizedClientLink href="/store">
-              Ready to Press Transfers
+              {t("readyTransfers")}
             </LocalizedClientLink>
             <LocalizedClientLink href="/gang-sheet-builder">
-              22&quot; Gang Sheet Builder
+              {t("gangSheetBuilder")}
             </LocalizedClientLink>
             <LocalizedClientLink href="/how-to-apply">
-              How to Apply DTF Film
+              {t("applyFilm")}
             </LocalizedClientLink>
-            <LocalizedClientLink href="/faq">
-              US DTF FAQ
-            </LocalizedClientLink>
+            <LocalizedClientLink href="/faq">{t("faq")}</LocalizedClientLink>
           </div>
           <div>
-            <h3>US Customer Care</h3>
+            <h3>{t("usCustomerCare")}</h3>
             {[
-              ["/order-tracking", "Track DTF Order"],
-              ["/shipping", "US Shipping & Customs"],
-              ["/returns", "Return & Reprint Policy"],
-              ["/contact", "Contact Support"],
+              ["/order-tracking", t("trackOrder")],
+              ["/shipping", t("usShipping")],
+              ["/returns", t("returnReprint")],
+              ["/contact", t("contactSupport")],
             ].map(([href, label]) => (
               <LocalizedClientLink key={href} href={href}>
                 {label}
@@ -52,21 +49,21 @@ export default async function Footer({
             ))}
           </div>
           <div>
-            <h3>Legal</h3>
+            <h3>{t("legal")}</h3>
             <LocalizedClientLink href="/terms">
-              Terms of Sale
+              {t("termsOfSale")}
             </LocalizedClientLink>
             <LocalizedClientLink href="/privacy">
-              Privacy Policy
+              {t("privacyPolicy")}
             </LocalizedClientLink>
             <LocalizedClientLink href="/account">
-              My Account
+              {t("myAccount")}
             </LocalizedClientLink>
           </div>
         </div>
         <div className="content-container brand-footer-bottom">
           <span>© {new Date().getFullYear()} Nizamlar DTF Transfers (USD)</span>
-          <span>DTF transfer only. Garment not included.</span>
+          <span>{t("transferOnly")}</span>
         </div>
       </footer>
     )
@@ -76,13 +73,15 @@ export default async function Footer({
       <div className="content-container brand-footer-grid">
         <div>
           <LocalizedClientLink href="/" className="brand-footer-logo">
-            NİZAMLAR BASKI<span>TEXTILE & PRINT STUDIO</span>
+            NİZAMLAR BASKI<span>{t("footerTextile")}</span>
           </LocalizedClientLink>
-          <p>İyi kumaş. Özenli baskı. Size ait bir iz.</p>
+          <p>{t("footerTagline")}</p>
         </div>
         <div>
-          <h3>Koleksiyon</h3>
-          <LocalizedClientLink href="/store">Tüm ürünler</LocalizedClientLink>
+          <h3>{t("collections")}</h3>
+          <LocalizedClientLink href="/store">
+            {t("allProducts")}
+          </LocalizedClientLink>
           {categories
             .filter((c) => !c.parent_category_id)
             .slice(0, 4)
@@ -93,12 +92,12 @@ export default async function Footer({
             ))}
         </div>
         <div>
-          <h3>Müşteri Hizmetleri</h3>
+          <h3>{t("customerCare")}</h3>
           {[
-            ["/shipping", "Teslimat"],
-            ["/returns", "İade koşulları"],
-            ["/contact", "İletişim"],
-            ["/account", "Hesabım"],
+            ["/shipping", t("shipping")],
+            ["/returns", t("returns")],
+            ["/contact", t("contact")],
+            ["/account", t("myAccount")],
           ].map(([href, label]) => (
             <LocalizedClientLink key={href} href={href}>
               {label}
@@ -106,17 +105,21 @@ export default async function Footer({
           ))}
         </div>
         <div>
-          <h3>Bilgi</h3>
+          <h3>{t("legal")}</h3>
           <LocalizedClientLink href="/terms">
-            Satış koşulları
+            {t("termsOfSale")}
           </LocalizedClientLink>
-          <LocalizedClientLink href="/privacy">Gizlilik</LocalizedClientLink>
-          <LocalizedClientLink href="/search">Ürün ara</LocalizedClientLink>
+          <LocalizedClientLink href="/privacy">
+            {t("privacyPolicy")}
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/search">
+            {t("searchProducts")}
+          </LocalizedClientLink>
         </div>
       </div>
       <div className="content-container brand-footer-bottom">
         <span>© {new Date().getFullYear()} Nizamlar Baskı</span>
-        <span>Fikrinizi birlikte üretelim.</span>
+        <span>{t("footerTagline")}</span>
       </div>
     </footer>
   )

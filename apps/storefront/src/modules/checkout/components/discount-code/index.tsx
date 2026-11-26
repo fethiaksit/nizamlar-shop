@@ -1,5 +1,8 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
+
 import { Badge, Heading, Input, Label, Text } from "@modules/common/components/ui"
 import React from "react"
 
@@ -63,9 +66,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
               type="button"
               className="txt-medium text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="add-discount-button"
-            >
-              İndirim / Promosyon Kodu Ekle
-            </button>
+            ><TranslatedText text="İndirim / Promosyon Kodu Ekle" /></button>
 
             {/* <Tooltip content="Birden fazla indirim kodu ekleyebilirsiniz">
               <InformationCircleSolid color="var(--fg-muted)" />
@@ -87,9 +88,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                 <SubmitButton
                   variant="secondary"
                   data-testid="discount-apply-button"
-                >
-                  Uygula
-                </SubmitButton>
+                ><TranslatedText text="Uygula" /></SubmitButton>
               </div>
 
               <ErrorMessage
@@ -103,9 +102,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
         {promotions.length > 0 && (
           <div className="w-full flex items-center">
             <div className="flex flex-col w-full">
-              <Heading className="txt-medium mb-2">
-                Promotion(s) applied:
-              </Heading>
+              <Heading className="txt-medium mb-2"><TranslatedText text="Promotion(s) applied:" /></Heading>
 
               {promotions.map((promotion) => {
                 return (
@@ -158,9 +155,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                         data-testid="remove-discount-button"
                       >
                         <Trash size={14} />
-                        <span className="sr-only">
-                          Remove discount code from order
-                        </span>
+                        <span className="sr-only"><TranslatedText text="Remove discount code from order" /></span>
                       </button>
                     )}
                   </div>

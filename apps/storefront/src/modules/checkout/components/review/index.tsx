@@ -1,5 +1,8 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
+
 import { Heading, Text, clx } from "@modules/common/components/ui"
 
 import PaymentButton from "../payment-button"
@@ -31,17 +34,13 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
               "opacity-50 pointer-events-none select-none": !isOpen,
             }
           )}
-        >
-          Siparişi İncele ve Onayla
-        </Heading>
+        ><TranslatedText text="Siparişi İncele ve Onayla" /></Heading>
       </div>
       {isOpen && previousStepsCompleted && (
         <>
           <div className="flex items-start gap-x-1 w-full mb-6">
             <div className="w-full">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Siparişi Tamamla butonuna tıklayarak Kullanım Koşulları, Satış Sözleşmesi ve İade Politikasını okuduğunuzu, anladığınızı ve Gizlilik Sözleşmesini kabul ettiğinizi onaylamış olursunuz.
-              </Text>
+              <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Siparişi Tamamla butonuna tıklayarak Kullanım Koşulları, Satış Sözleşmesi ve İade Politikasını okuduğunuzu, anladığınızı ve Gizlilik Sözleşmesini kabul ettiğinizi onaylamış olursunuz." /></Text>
             </div>
           </div>
           <PaymentButton cart={cart} data-testid="submit-order-button" />

@@ -1,3 +1,4 @@
+import { TranslatedText } from "@lib/i18n/client"
 import { Radio as RadioGroupOption } from "@headlessui/react"
 import { Text, clx } from "@modules/common/components/ui"
 import React, { useContext } from "react"
@@ -85,9 +86,7 @@ export const StripePaymentContainer = ({
       {selectedPaymentOptionId === paymentProviderId &&
         (stripeReady ? (
           <div className="my-4 transition-all duration-150 ease-in-out">
-            <Text className="txt-medium-plus text-ui-fg-base mb-1">
-              Enter your payment details:
-            </Text>
+            <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Enter your payment details:" /></Text>
             <PaymentElement
               options={{ layout: "accordion" }}
               onChange={(e) => {

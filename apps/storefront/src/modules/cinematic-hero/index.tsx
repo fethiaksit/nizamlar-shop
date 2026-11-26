@@ -1,5 +1,8 @@
 "use client"
 
+import { useTranslation } from "@lib/i18n/client"
+import { translateText } from "@lib/i18n/dictionaries"
+
 import {
   useCallback,
   useEffect,
@@ -63,8 +66,7 @@ function buildSlides(designHandle?: string): SlideSpec[] {
       theme: "dark",
       eyebrow: "02 / 3D DESIGN LAB · KENDİ TASARIMINI OLUŞTUR",
       title: ["TASARLA.", "BİZ BASALIM."],
-      subtitle:
-        "Kendi logonu yükle, ürününü özelleştir, baskını sipariş et.",
+      subtitle: "Kendi logonu yükle, ürününü özelleştir, baskını sipariş et.",
       ctaLabel: "Tasarımını Oluştur",
       ctaHref: studioHref,
       secondaryLabel: "3D Deneyimi Başlat",
@@ -103,17 +105,24 @@ function buildSlides(designHandle?: string): SlideSpec[] {
   ]
 }
 
-function mapDynamicSlides(dyn: DynamicSlide[], designHandle?: string): SlideSpec[] {
+function mapDynamicSlides(
+  dyn: DynamicSlide[],
+  designHandle?: string
+): SlideSpec[] {
   const studioHref = designHandle
     ? `/products/${designHandle}?studio=1`
     : "/store"
 
   return dyn.map((s, idx) => {
     const isAnchor1 = s.cta_href.startsWith("#")
-    const isAnchor2 = s.secondary_href ? s.secondary_href.startsWith("#") : false
-    const href1 = s.cta_href === "/products/premium-oversize-penye-t-shirt?studio=1" && studioHref
-      ? studioHref
-      : s.cta_href
+    const isAnchor2 = s.secondary_href
+      ? s.secondary_href.startsWith("#")
+      : false
+    const href1 =
+      s.cta_href === "/products/premium-oversize-penye-t-shirt?studio=1" &&
+      studioHref
+        ? studioHref
+        : s.cta_href
 
     return {
       id: s.id,
@@ -145,12 +154,31 @@ export default function CinematicHero({
   designHandle?: string
   initialSlides?: DynamicSlide[]
 }) {
+  const { locale } = useTranslation()
+  const tx = (text: string) => translateText(locale, text)
+
   const slides = useMemo(() => {
-    if (initialSlides && initialSlides.length > 0) {
-      return mapDynamicSlides(initialSlides, designHandle)
-    }
-    return buildSlides(designHandle)
-  }, [initialSlides, designHandle])
+    const source = initialSlides?.length
+      ? mapDynamicSlides(initialSlides, designHandle)
+      : buildSlides(designHandle)
+    return source.map((slide) => ({
+      ...slide,
+      eyebrow: translateText(locale, slide.eyebrow),
+      title: slide.title.map((text) => translateText(locale, text)) as [
+        string,
+        string
+      ],
+      subtitle: translateText(locale, slide.subtitle),
+      ctaLabel: translateText(locale, slide.ctaLabel),
+      secondaryLabel: translateText(locale, slide.secondaryLabel),
+      imageAlt: translateText(locale, slide.imageAlt),
+      badges: slide.badges.map((text) => translateText(locale, text)) as [
+        string,
+        string
+      ],
+      garmentTag: translateText(locale, slide.garmentTag),
+    }))
+  }, [initialSlides, designHandle, locale])
 
   const autoplaySpeed = useMemo(() => {
     return initialSlides?.[0]?.autoplay_duration_ms || 4400
@@ -250,7 +278,7 @@ export default function CinematicHero({
       data-chapter={activeIndex}
       data-theme={current.theme}
       aria-roledescription="carousel"
-      aria-label="Nizamlar Baskı Kampanya Vitrini"
+      aria-label={tx("Nizamlar Baskı Kampanya Vitrini")}
       onMouseEnter={() => setHoverPaused(true)}
       onMouseLeave={() => setHoverPaused(false)}
       onFocusCapture={() => setHoverPaused(true)}
@@ -358,7 +386,9 @@ export default function CinematicHero({
                   <div className="hero-slide__visual">
                     <div className="hero-slide__pedestal" aria-hidden="true" />
                     <div
-                      className={`hero-slide__image-wrap ${!reducedMotion ? "hero-slide__image-wrap--float" : ""}`}
+                      className={`hero-slide__image-wrap ${
+                        !reducedMotion ? "hero-slide__image-wrap--float" : ""
+                      }`}
                     >
                       <img
                         src={slide.image}
@@ -387,7 +417,7 @@ export default function CinematicHero({
           <div
             className="hero-slider__dots"
             role="tablist"
-            aria-label="Slayt seçimi"
+            aria-label={tx("Slayt seçimi")}
           >
             {slides.map((slide, idx) => (
               <button
@@ -395,7 +425,9 @@ export default function CinematicHero({
                 type="button"
                 role="tab"
                 aria-selected={activeIndex === idx}
-                aria-label={`Slayt ${idx + 1}: ${slide.title.join(" ")}`}
+                aria-label={`${tx("Slayt")} ${idx + 1}: ${slide.title.join(
+                  " "
+                )}`}
                 data-testid={`hero-dot-${idx}`}
                 className="hero-slider__dot"
                 data-active={activeIndex === idx}
@@ -414,13 +446,13 @@ export default function CinematicHero({
               data-testid="hero-autoplay-toggle"
               aria-label={
                 userPaused
-                  ? "Otomatik geçişi başlat"
-                  : "Otomatik geçişi durdur"
+                  ? tx("Otomatik geçişi başlat")
+                  : tx("Otomatik geçişi durdur")
               }
               aria-pressed={!userPaused}
               onClick={() => setUserPaused((p) => !p)}
             >
-              {userPaused ? "▶ Oynat" : "❚❚ Duraklat"}
+              {userPaused ? tx("▶ Oynat") : tx("❚❚ Duraklat")}
             </button>
 
             <div className="hero-slider__arrows">
@@ -428,7 +460,7 @@ export default function CinematicHero({
                 type="button"
                 className="hero-slider__arrow"
                 data-testid="hero-prev"
-                aria-label="Önceki slayt"
+                aria-label={tx("Önceki slayt")}
                 onClick={() => handlePrev(true)}
               >
                 ←
@@ -437,7 +469,7 @@ export default function CinematicHero({
                 type="button"
                 className="hero-slider__arrow"
                 data-testid="hero-next"
-                aria-label="Sonraki slayt"
+                aria-label={tx("Sonraki slayt")}
                 onClick={() => handleNext(true)}
               >
                 →
@@ -449,4 +481,3 @@ export default function CinematicHero({
     </section>
   )
 }
-
