@@ -1,4 +1,6 @@
 export interface UploadedSheetArtwork {
+  originalDataUrl?: string
+  originalMimeType?: string
   id: string
   fileName: string
   mimeType: string

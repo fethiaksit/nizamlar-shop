@@ -1,3 +1,4 @@
+import type { ManagedDtfNavigationItem } from "@modules/dtf-first/managed-navigation"
 "use client"
 
 import { useTranslation } from "@lib/i18n/client"
@@ -19,11 +20,12 @@ import { dtfNavigation } from "@modules/dtf-first/navigation"
 type SideMenuProps = {
   regions: HttpTypes.StoreRegion[] | null
   countryCode?: string
+  navigation?: ManagedDtfNavigationItem[]
 }
 
-const SideMenu = ({ regions }: SideMenuProps) => {
+const SideMenu = ({ regions, navigation = dtfNavigation }: SideMenuProps) => {
   const { t } = useTranslation()
-  const activeMenuItems = [...dtfNavigation.flatMap((item) => [item, ...(item.children || [])]), { name: "myAccount" as const, href: "/account" }, { name: "cart" as const, href: "/cart" }]
+  const activeMenuItems: ManagedDtfNavigationItem[] = [...navigation.flatMap((item) => [item, ...(item.children || [])]), { name: "myAccount" as const, href: "/account" }, { name: "cart" as const, href: "/cart" }]
   const countryToggleState = useToggleState()
 
   return (
@@ -103,7 +105,7 @@ const SideMenu = ({ regions }: SideMenuProps) => {
                               .toLowerCase()
                               .replace(/\s+/g, "-")}-link`}
                           >
-                            <span>{t(item.name)}</span>
+                            <span>{item.title || t(item.name)}</span>
                             {item.highlight && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B29460]/20 text-[#B29460] border border-[#B29460]/40 uppercase tracking-widest">
                                 DTF

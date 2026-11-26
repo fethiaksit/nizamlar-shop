@@ -127,6 +127,7 @@ export default function GangSheetBuilder({
   carrierVariantId?: string
 }) {
   const { t } = useTranslation()
+  const [mobilePanel, setMobilePanel] = useState<"library" | "inspector" | null>(null)
   const [rule, setRule] = useState<DtfPricingRule | null>(null)
   const [unit, setUnit] = useState<DtfDimensionUnit>(countryCode === "tr" ? "cm" : "in")
   const [sheetLengthIn, setSheetLengthIn] = useState<number>(24)
@@ -323,6 +324,12 @@ export default function GangSheetBuilder({
       }
 
       try {
+        const originalDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error("File read error"))
+          reader.readAsDataURL(file)
+        })
         let dataUrl = ""
         let pixelWidth = 1200
         let pixelHeight = 1200
@@ -364,6 +371,8 @@ export default function GangSheetBuilder({
         const artId = `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
         const artEntry: UploadedSheetArtwork = {
           id: artId,
+          originalDataUrl,
+          originalMimeType: file.type || (isSvg ? "image/svg+xml" : mimeType),
           fileName: file.name,
           mimeType,
           dataUrl,
@@ -640,6 +649,7 @@ export default function GangSheetBuilder({
         })
         const saved = await saveDtfGangSheet({
           countryCode,
+          originals: artworks.filter((art) => items.some((item) => item.artworkId === art.id)).map((art) => ({ artworkId: art.id, fileName: art.fileName, mimeType: art.originalMimeType || art.mimeType, fileBase64: art.originalDataUrl || art.dataUrl })),
           productHandle: "dtf-gang-sheet",
           sheetWidthIn,
           sheetLengthIn,
@@ -771,10 +781,11 @@ export default function GangSheetBuilder({
         </div>
       </div>
 
+      {!rule && <p role="status" className="mx-auto max-w-[1440px] mb-4 text-sm text-brand-brown">{t("dtfPricePending")}</p>}
       {/* Main 3-Column Builder Grid */}
       <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* LEFT COLUMN: Sheet Config & Multi-Image Upload Library */}
-        <aside className="lg:col-span-3 flex flex-col gap-4">
+        <aside className={`${mobilePanel === "library" ? "fixed bottom-16 inset-x-0 z-50 max-h-[70dvh] overflow-y-auto p-4 bg-brand-cream-light shadow-xl flex" : "hidden"} lg:static lg:max-h-none lg:overflow-visible lg:p-0 lg:shadow-none lg:flex lg:col-span-3 flex-col gap-4`}>
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3.5">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
@@ -814,8 +825,7 @@ export default function GangSheetBuilder({
               >
                 {lengthTiers.map((tier) => (
                   <option key={tier.length_in} value={tier.length_in}>
-                    {tier.label || `${sheetWidthIn}" × ${tier.length_in}"`} — $
-                    {(tier.price_cents / 100).toFixed(2)} USD
+                    {formatMeasure(sheetWidthIn)} × {formatMeasure(tier.length_in)}
                   </option>
                 ))}
               </select>
@@ -1009,7 +1019,7 @@ export default function GangSheetBuilder({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-brand-brown">
-                Contrast Preview Backdrop:
+                {t("dtfBackdrop")}:
               </span>
               {BACKDROP_MODES.map((m) => (
                 <button
@@ -1027,7 +1037,7 @@ export default function GangSheetBuilder({
               ))}
             </div>
             <span className="font-mono font-bold text-brand-brown-dark">
-              Utilization: {validation.utilizationPercent}% ({items.length} pcs)
+              {t("dtfUtilization")}: {validation.utilizationPercent}% ({items.length})
             </span>
           </div>
 
@@ -1208,7 +1218,7 @@ export default function GangSheetBuilder({
         </div>
 
         {/* RIGHT COLUMN: Selected Item Transform, Collision Report & Checkout */}
-        <aside className="lg:col-span-3 flex flex-col gap-4">
+        <aside className={`${mobilePanel === "inspector" ? "fixed bottom-16 inset-x-0 z-50 max-h-[70dvh] overflow-y-auto p-4 bg-brand-cream-light shadow-xl flex" : "hidden"} lg:static lg:max-h-none lg:overflow-visible lg:p-0 lg:shadow-none lg:flex lg:col-span-3 flex-col gap-4`}>
           {/* Selected Item Inspector */}
           <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
@@ -1548,6 +1558,11 @@ export default function GangSheetBuilder({
             )}
           </div>
         </aside>
+      </div>
+      <div className="lg:hidden sticky bottom-0 z-50 bg-brand-anthracite text-brand-cream-light rounded-lg flex gap-2 p-2 mt-4">
+        <button type="button" aria-expanded={mobilePanel === "library"} onClick={() => setMobilePanel(mobilePanel === "library" ? null : "library")} className="flex-1 p-3 text-xs font-bold">{t("dtfLibrary")}</button>
+        <button type="button" aria-expanded={mobilePanel === "inspector"} onClick={() => setMobilePanel(mobilePanel === "inspector" ? null : "inspector")} className="flex-1 p-3 text-xs font-bold">{t("dtfInspector")}</button>
+        {mobilePanel && <button type="button" onClick={() => setMobilePanel(null)} className="px-3" aria-label={t("dtfClosePanel")}>×</button>}
       </div>
     </section>
   )

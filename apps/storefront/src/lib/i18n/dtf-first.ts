@@ -1,4 +1,10 @@
 export const dtfFirstEn = {
+  dtfBackdrop: "Contrast preview",
+  dtfUtilization: "Film utilization",
+  dtfLibrary: "Artwork & film",
+  dtfInspector: "Edit & order",
+  dtfClosePanel: "Close panel",
+  dtfExportLimit: "Print exceeds safe browser export limits. Split the sheet or request production support; resolution has not been reduced.",
   dtfHeading: "Your Design. Our Print.",
   dtfDescription: "Create your own DTF transfers, upload your artwork and order with professional production quality.",
   dtfCreate: "Create Your DTF Print",
@@ -36,6 +42,12 @@ export const dtfFirstEn = {
 } as const
 
 export const dtfFirstTr: Record<keyof typeof dtfFirstEn, string> = {
+  dtfBackdrop: "Kontrast önizlemesi",
+  dtfUtilization: "Film doluluk oranı",
+  dtfLibrary: "Görseller ve film",
+  dtfInspector: "Düzenle ve sipariş ver",
+  dtfClosePanel: "Paneli kapat",
+  dtfExportLimit: "Baskı güvenli tarayıcı çıktı sınırını aşıyor. Dosyayı bölün veya üretim desteği alın; çözünürlük düşürülmedi.",
   dtfHeading: "Tasarım Sizden. Baskı Bizden.",
   dtfDescription: "Kendi DTF transfer baskınızı oluşturun, tasarımlarınızı yükleyin ve profesyonel üretim kalitesiyle sipariş verin.",
   dtfCreate: "DTF Baskını Oluştur",

@@ -132,7 +132,7 @@ const tr: Record<keyof typeof en, string> = {
   goToCart: "Sepete Git",
   quantity: "Adet",
   remove: "Sil",
-  transferOnly: "Yalnızca DTF transfer filmi satılır. Giysi dahil değildir.",
+  transferOnly: "Bu ürün yalnızca DTF transfer baskı filmidir. Tişört veya diğer tekstil ürünleri dahil değildir.",
   faq: "DTF Sıkça Sorulan Sorular",
   languageError: "Dil değiştirilemedi. Lütfen tekrar deneyin.",
   welcomeBack: "Tekrar Hoş Geldiniz",

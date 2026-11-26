@@ -24,7 +24,7 @@ export default async function Footer({
           </div>
           <div>
             <h3>{t("shopTransfers")}</h3>
-            <LocalizedClientLink href="/store">
+            <LocalizedClientLink href="/dtf">
               {t("readyTransfers")}
             </LocalizedClientLink>
             <LocalizedClientLink href="/gang-sheet-builder">
@@ -73,14 +73,18 @@ export default async function Footer({
       <div className="content-container brand-footer-grid">
         <div>
           <LocalizedClientLink href="/" className="brand-footer-logo">
-            NİZAMLAR BASKI<span>{t("footerTextile")}</span>
+            NİZAMLAR BASKI<span>{t("footerStudio")}</span>
           </LocalizedClientLink>
           <p>{t("footerTagline")}</p>
         </div>
         <div>
-          <h3>{t("collections")}</h3>
-          <LocalizedClientLink href="/store">
-            {t("allProducts")}
+          <h3>{t("dtfPrint")}</h3>
+          <LocalizedClientLink href="/gang-sheet-builder">{t("gangSheetBuilder")}</LocalizedClientLink>
+          <LocalizedClientLink href="/dtf/upload">{t("dtfUpload")}</LocalizedClientLink>
+          <LocalizedClientLink href="/dtf">{t("dtfReady")}</LocalizedClientLink>
+          <LocalizedClientLink href="/dtf/wholesale">{t("dtfWholesale")}</LocalizedClientLink>
+          <LocalizedClientLink href="/textiles">
+            {t("dtfTextiles")}
           </LocalizedClientLink>
           {categories
             .filter((c) => !c.parent_category_id)

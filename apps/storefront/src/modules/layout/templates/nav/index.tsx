@@ -1,4 +1,5 @@
-import { dtfNavigation } from "@modules/dtf-first/navigation"
+import { managedDtfNavigation } from "@modules/dtf-first/managed-navigation"
+import { getSiteContent } from "@lib/data/site-content"
 import { Suspense } from "react"
 import { getTranslation } from "@lib/i18n/server"
 import NavbarLanguage from "@modules/layout/components/language-select/navbar-language"
@@ -19,7 +20,8 @@ export default async function Nav({
   countryCode?: string
 } = {}) {
   const { t } = await getTranslation(countryCode)
-  const regions = await listRegions().then((regions: StoreRegion[]) => regions)
+  const [regions, content] = await Promise.all([listRegions().then((regions: StoreRegion[]) => regions), getSiteContent()])
+  const dtfNavigation = managedDtfNavigation(content.settings?.navigation_items)
 
   return (
     <div className="sticky top-0 inset-x-0 z-[40]">
@@ -48,11 +50,11 @@ export default async function Nav({
           <div className="hidden min-[1440px]:flex items-center gap-x-4 h-full">
             {dtfNavigation.map((item) => (
               item.children ? <details key={item.name} className="relative group">
-                <summary className="cursor-pointer text-xs font-semibold py-3">{t(item.name)}</summary>
+                <summary className="cursor-pointer text-xs font-semibold py-3">{item.title || t(item.name)}</summary>
                 <div className="absolute left-0 top-full min-w-56 rounded-lg bg-[#222325] border border-[#B29460]/30 p-2 shadow-xl">
-                  {item.children.map((child) => <LocalizedClientLink key={child.name} href={child.href} className="block px-3 py-2 text-sm hover:text-[#B29460]">{t(child.name)}</LocalizedClientLink>)}
+                  {item.children.map((child) => <LocalizedClientLink key={child.name} href={child.href} className="block px-3 py-2 text-sm hover:text-[#B29460]">{child.title || t(child.name)}</LocalizedClientLink>)}
                 </div>
-              </details> : <LocalizedClientLink key={item.name} href={item.href} className="text-xs font-semibold hover:text-[#B29460]">{t(item.name)}</LocalizedClientLink>
+              </details> : <LocalizedClientLink key={item.name} href={item.href} className="text-xs font-semibold hover:text-[#B29460]">{item.title || t(item.name)}</LocalizedClientLink>
             ))}
 
           </div>
@@ -107,7 +109,7 @@ export default async function Nav({
 
             {/* Hamburger Menü (SideMenu) */}
             <div className="flex items-center h-full shrink-0">
-              <SideMenu regions={regions} countryCode={countryCode} />
+              <SideMenu regions={regions} countryCode={countryCode} navigation={dtfNavigation} />
             </div>
           </div>
         </nav>
