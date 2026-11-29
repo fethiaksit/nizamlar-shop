@@ -131,10 +131,11 @@ export const SaveDtfGangSheetSchema = z.object({
   sheetLengthIn: z.number().positive().max(600),
   quantity: z.number().int().min(1).max(10000).default(1),
   items: z.array(GangSheetItemPlacementSchema).min(1).max(500),
-  productionPrintPngBase64: z.string().min(32),
+  renderMode: z.enum(["client_png", "server_segmented"]).default("client_png"),
+  productionPrintPngBase64: z.string().min(32).optional(),
   previewGarmentColor: z.string().max(80).optional(),
   allowLowDpi: z.boolean().default(false),
-})
+}).refine((value) => value.renderMode === "server_segmented" || Boolean(value.productionPrintPngBase64), { message: "Client PNG or server segmented rendering is required" })
 
 export const ShopifyCartActionSchema = z.object({
   action: z.enum([

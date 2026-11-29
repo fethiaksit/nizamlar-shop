@@ -37,6 +37,9 @@ export interface PrepareDtfCartItemInput {
 const verifyDtfCartQuoteStep = createStep(
   "verify-dtf-cart-quote-step",
   async (input: PrepareDtfCartItemInput, { container }) => {
+    if ((input.productType === "custom_dtf" || input.productType === "gang_sheet") && !input.designAssetId) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "A saved print file is required for custom DTF orders")
+    }
     const dtfService = container.resolve<DtfCommerceModuleService>(
       DTF_COMMERCE_MODULE
     )

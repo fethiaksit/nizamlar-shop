@@ -1,5 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { queryDb } from "../../../../lib/db"
+import { notifyStorefrontSync } from "../../../../lib/storefront-sync"
 
 /**
  * GET /admin/site-management/settings
@@ -83,6 +84,11 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     ]
 
     const updated = await queryDb(updateQuery, values)
+    await notifyStorefrontSync({
+      tags: ["site-content", "navigation", "categories"],
+      paths: ["/", "/tr", "/us", "/tr/dtf", "/us/dtf", "/tr/store", "/us/store"],
+    })
+
     return res.status(200).json({
       message: "Site ayarları başarıyla güncellendi.",
       settings: updated[0],

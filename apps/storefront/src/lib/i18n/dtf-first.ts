@@ -1,4 +1,7 @@
 export const dtfFirstEn = {
+  dtfProof: "Proof preview",
+  dtfExitProof: "Exit proof preview",
+  dtfResizeArtwork: "Resize selected artwork",
   dtfBackdrop: "Contrast preview",
   dtfUtilization: "Film utilization",
   dtfLibrary: "Artwork & film",
@@ -42,6 +45,9 @@ export const dtfFirstEn = {
 } as const
 
 export const dtfFirstTr: Record<keyof typeof dtfFirstEn, string> = {
+  dtfProof: "Baskı önizlemesi",
+  dtfExitProof: "Baskı önizlemesinden çık",
+  dtfResizeArtwork: "Seçili görseli boyutlandır",
   dtfBackdrop: "Kontrast önizlemesi",
   dtfUtilization: "Film doluluk oranı",
   dtfLibrary: "Görseller ve film",

@@ -22,14 +22,15 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
     listProducts({ countryCode, queryParams: { limit: 100 } }).catch(() => ({ response: { products: [] } })),
   ])
   const banner = siteContent?.sections.find((section) => section.name === "dtf-first-hero" && section.is_active)
-  const bannerImage = typeof banner?.config?.image_url === "string" ? banner.config.image_url : null
+  const managedHero = siteContent?.slides.find((slide) => slide.is_active && slide.is_published && (slide.cta_href.startsWith("/gang-sheet-builder") || slide.cta_href.startsWith("/dtf")))
+  const bannerImage = typeof banner?.config?.image_url === "string" ? banner.config.image_url : managedHero?.image_url || null
   const transfers = productResult.response.products.filter((product) => product.metadata?.dtf_product_type === "ready_to_press" || product.metadata?.dtf_product_type === "dtf_bundle").slice(0, 6)
   // Until regional tariffs exist, USD must never be presented as Turkish pricing.
   const pricing = catalog?.pricingRule
   const options = [
     { title: "gangSheetBuilder", body: "dtfGangBody", href: "/gang-sheet-builder", mark: "01" },
     { title: "dtfMeter", body: "dtfMeterBody", href: "/dtf/upload", mark: "02" },
-    { title: "dtfReady", body: "dtfReadyBody", href: "/dtf", mark: "03" },
+    { title: "dtfReady", body: "dtfReadyBody", href: "/dtf/ready-transfers", mark: "03" },
     { title: "dtfWholesale", body: "dtfWholesaleBody", href: "/dtf/wholesale", mark: "04" },
   ] as const
   return (
@@ -46,7 +47,7 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
             </div>
             <p className="text-xs text-white/60 mt-6">{t("transferOnly")}</p>
           </div>
-          <figure className="min-w-0">{bannerImage ? <img src={bannerImage} alt={banner?.title || t("dtfPrint")} className="w-full h-80 object-contain" /> : <TransferFilm />}<figcaption className="text-center text-[10px] text-white/50 mt-2">{bannerImage ? banner?.subtitle : t("dtfVisualCaption")}</figcaption></figure>
+          <figure className="min-w-0">{bannerImage ? <img src={bannerImage} alt={managedHero?.image_alt || banner?.title || t("dtfPrint")} className="w-full h-80 object-contain" /> : <TransferFilm />}<figcaption className="text-center text-[10px] text-white/50 mt-2">{bannerImage ? banner?.subtitle || managedHero?.image_alt : t("dtfVisualCaption")}</figcaption></figure>
         </div>
       </section>
       <section className="content-container py-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label={t("dtfPrint")}>
@@ -60,7 +61,7 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
       <section className="content-container py-10 border-t border-[#B29460]/20">
         <h2 className="text-2xl font-bold">{t("dtfReady")}</h2>
         {transfers.length ? <div className="grid grid-cols-2 lg:grid-cols-3 gap-5 mt-6">{transfers.map((product) => <Link key={product.id} href={`/products/${product.handle}`} className="block border border-[#B29460]/20 rounded-lg p-4">{product.thumbnail && <img src={product.thumbnail} alt={product.title || ""} className="aspect-square w-full object-contain" />}<h3 className="font-bold mt-3">{product.title}</h3></Link>)}</div> : <p className="text-sm text-[#49372E] mt-4">{t("dtfReadyBody")}</p>}
-        <Link href="/dtf" className="inline-block mt-5 text-sm font-bold underline">{t("dtfReady")} →</Link>
+        <Link href="/dtf/ready-transfers" className="inline-block mt-5 text-sm font-bold underline">{t("dtfReady")} →</Link>
       </section>
       <section className="content-container py-10 border-t border-[#B29460]/20">
         <h2 className="text-2xl sm:text-3xl font-bold">{t("dtfOrders")}</h2>

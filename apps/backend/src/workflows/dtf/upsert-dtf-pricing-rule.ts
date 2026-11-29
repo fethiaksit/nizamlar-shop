@@ -69,14 +69,7 @@ const upsertDtfPricingRuleStep = createStep(
       { is_active: true, currency_code: currency },
       { take: 25 }
     )
-    for (const row of existingActive) {
-      if (row.code !== input.code && ((row.gang_sheet_lengths_json as { audience?: string })?.audience || "retail") === (input.audience || "retail") && input.audience !== "dealer") {
-        await dtfService.updateDtfPricingRules({
-          id: row.id,
-          is_active: false,
-        })
-      }
-    }
+
 
     const byCode = await dtfService.listDtfPricingRules(
       { code: input.code },
@@ -116,6 +109,15 @@ const upsertDtfPricingRuleStep = createStep(
             ...payload,
           })
         : await dtfService.createDtfPricingRules(payload)
+
+    for (const row of existingActive) {
+      if (row.code !== input.code && ((row.gang_sheet_lengths_json as { audience?: string })?.audience || "retail") === (input.audience || "retail") && input.audience !== "dealer") {
+        await dtfService.updateDtfPricingRules({
+          id: row.id,
+          is_active: false,
+        })
+      }
+    }
 
     return new StepResponse(
       mapPricingRuleRecord(saved as unknown as Record<string, unknown>)

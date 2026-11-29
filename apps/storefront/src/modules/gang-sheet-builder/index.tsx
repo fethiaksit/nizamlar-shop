@@ -28,6 +28,8 @@ import {
   type UploadedSheetArtwork,
 } from "./layout-engine"
 
+import { resizeGangSheetItem } from "./resize-item"
+
 const FALLBACK_LENGTH_TIERS: DtfGangSheetLengthTier[] = [
   { length_in: 12, price_cents: 990, label: '22" × 12" (1 ft)' },
   { length_in: 24, price_cents: 1790, label: '22" × 24" (2 ft)' },
@@ -138,6 +140,8 @@ export default function GangSheetBuilder({
   const [historyIdx, setHistoryIdx] = useState<number>(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [lockAspect, setLockAspect] = useState<boolean>(true)
+  const [proofMode, setProofMode] = useState(false)
+  const [quoteRevision, setQuoteRevision] = useState(0)
   const [zoom, setZoom] = useState<number>(1)
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({
     x: 0,
@@ -156,7 +160,9 @@ export default function GangSheetBuilder({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dragStateRef = useRef<{
-    type: "item" | "pan"
+    type: "item" | "pan" | "resize"
+    originalItem?: GangSheetCanvasItem
+    lockAspect?: boolean
     itemId?: string
     startClientX: number
     startClientY: number
@@ -165,6 +171,8 @@ export default function GangSheetBuilder({
     origPanX: number
     origPanY: number
   } | null>(null)
+
+  const pendingItemsRef = useRef<GangSheetCanvasItem[] | null>(null)
 
   const sheetWidthIn = rule?.gang_sheet_width_in || 22
   const minMarginIn = rule?.min_margin_in ?? 0.25
@@ -212,12 +220,14 @@ export default function GangSheetBuilder({
     return () => {
       active = false
     }
-  }, [sheetWidthIn, sheetLengthIn, quantity, countryCode])
+  }, [sheetWidthIn, sheetLengthIn, quantity, countryCode, quoteRevision])
 
   const commitItems = useCallback(
     (nextItems: GangSheetCanvasItem[], pushToHistory = true) => {
       setItems(nextItems)
       setSavedSheet(null)
+      setQuote(null)
+      setQuoteRevision((revision) => revision + 1)
       if (pushToHistory) {
         setHistory((prev) => {
           const sliced = prev.slice(0, historyIdx + 1)
@@ -237,6 +247,8 @@ export default function GangSheetBuilder({
     setHistoryIdx(nextIdx)
     setItems(snapshot.map((i) => ({ ...i })))
     setSavedSheet(null)
+    setQuote(null)
+    setQuoteRevision((revision) => revision + 1)
   }, [history, historyIdx])
 
   const handleRedo = useCallback(() => {
@@ -246,6 +258,8 @@ export default function GangSheetBuilder({
     setHistoryIdx(nextIdx)
     setItems(snapshot.map((i) => ({ ...i })))
     setSavedSheet(null)
+    setQuote(null)
+    setQuoteRevision((revision) => revision + 1)
   }, [history, historyIdx])
 
   useEffect(() => {
@@ -257,6 +271,7 @@ export default function GangSheetBuilder({
       ) {
         return
       }
+      if (e.key === "Escape") setProofMode(false)
       const mod = e.metaKey || e.ctrlKey
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault()
@@ -524,6 +539,21 @@ export default function GangSheetBuilder({
       })
       return
     }
+    if (drag.type === "resize" && drag.originalItem) {
+      const patch = resizeGangSheetItem(
+        drag.originalItem,
+        (e.clientX - drag.startClientX) / pxPerIn,
+        (e.clientY - drag.startClientY) / pxPerIn,
+        drag.lockAspect ?? true,
+      )
+      const next = items.map((item) =>
+        item.id === drag.itemId ? { ...item, ...patch } : item,
+      )
+      pendingItemsRef.current = next
+      setItems(next)
+      setSavedSheet(null)
+      return
+    }
     if (drag.type === "item" && drag.itemId) {
       const dxIn = (e.clientX - drag.startClientX) / pxPerIn
       const dyIn = (e.clientY - drag.startClientY) / pxPerIn
@@ -556,8 +586,9 @@ export default function GangSheetBuilder({
     if (!drag) return
     dragStateRef.current = null
     setGuides([])
-    if (drag.type === "item") {
-      commitItems(items, true)
+    if (drag.type === "item" || drag.type === "resize") {
+      commitItems(pendingItemsRef.current ?? items, true)
+      pendingItemsRef.current = null
     }
   }
 
@@ -641,7 +672,10 @@ export default function GangSheetBuilder({
       setBusy(true)
       setStatusMessage(t("content066"))
       try {
-        const exported = await exportGangSheetTransparentPng({
+        const needsServerRender = sheetWidthIn * targetDpi > 16384 ||
+          sheetLengthIn * targetDpi > 16384 ||
+          sheetWidthIn * sheetLengthIn * targetDpi ** 2 > 60000000
+        const exported = needsServerRender ? null : await exportGangSheetTransparentPng({
           items,
           sheetWidthIn,
           sheetLengthIn,
@@ -667,7 +701,8 @@ export default function GangSheetBuilder({
             heightIn: i.heightIn,
             rotationDeg: i.rotationDeg,
           })),
-          productionPrintPngBase64: exported.dataUrl,
+          renderMode: needsServerRender ? "server_segmented" : "client_png",
+          productionPrintPngBase64: exported?.dataUrl,
           previewGarmentColor: backdrop,
           allowLowDpi,
         })
@@ -978,6 +1013,18 @@ export default function GangSheetBuilder({
               </button>
             </div>
 
+            <button
+              type="button"
+              data-testid="gang-proof-toggle"
+              aria-pressed={proofMode}
+              onClick={() => {
+                setProofMode((current) => !current)
+                setGuides([])
+              }}
+              className="rounded-lg border border-brand-gold bg-brand-white px-3 py-1.5 text-xs font-bold"
+            >
+              {t(proofMode ? "dtfExitProof" : "dtfProof")}
+            </button>
             <div className="flex items-center gap-1.5 text-xs font-bold">
               <button
                 type="button"
@@ -1017,7 +1064,7 @@ export default function GangSheetBuilder({
 
           {/* Preview Fabric Backdrop Selector */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1.5">
+            <div style={{ display: proofMode ? "none" : undefined }} className="flex items-center gap-1.5">
               <span className="font-bold text-brand-brown">
                 {t("dtfBackdrop")}:
               </span>
@@ -1046,7 +1093,10 @@ export default function GangSheetBuilder({
             data-testid="gang-sheet-viewport"
             onPointerMove={handlePointerMoveCanvas}
             onPointerUp={handlePointerUpCanvas}
-            onPointerLeave={handlePointerUpCanvas}
+            onPointerCancel={handlePointerUpCanvas}
+            onPointerLeave={() => {
+              if (dragStateRef.current?.type !== "resize") handlePointerUpCanvas()
+            }}
             onPointerDown={(e) => {
               if (e.target === e.currentTarget) {
                 setSelectedId(null)
@@ -1071,7 +1121,9 @@ export default function GangSheetBuilder({
             >
               {/* Top Horizontal Ruler */}
               <div
-                style={{ width: `${sheetWidthPx}px` }}
+                data-testid="gang-sheet-ruler-top"
+                hidden={proofMode}
+                style={{ width: `${sheetWidthPx}px`, display: proofMode ? "none" : undefined }}
                 className="ml-6 h-6 flex items-end border-b border-brand-anthracite/40 text-[9px] font-mono text-brand-anthracite relative"
               >
                 {Array.from(
@@ -1091,7 +1143,8 @@ export default function GangSheetBuilder({
               <div className="flex">
                 {/* Left Vertical Ruler */}
                 <div
-                  style={{ height: `${sheetHeightPx}px` }}
+                  hidden={proofMode}
+                  style={{ height: `${sheetHeightPx}px`, display: proofMode ? "none" : undefined }}
                   className="w-6 border-r border-brand-anthracite/40 text-[9px] font-mono text-brand-anthracite relative shrink-0"
                 >
                   {Array.from(
@@ -1118,17 +1171,17 @@ export default function GangSheetBuilder({
                     width: `${sheetWidthPx}px`,
                     height: `${sheetHeightPx}px`,
                     backgroundColor:
-                      activeBackdrop.code === "grid"
+                      (proofMode || activeBackdrop.code === "grid")
                         ? "#FFFFFF"
                         : activeBackdrop.hex,
                     backgroundImage:
-                      activeBackdrop.code === "grid"
+                      (proofMode || activeBackdrop.code === "grid")
                         ? "linear-gradient(45deg, #e5e2dc 25%, transparent 25%), linear-gradient(-45deg, #e5e2dc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e2dc 75%), linear-gradient(-45deg, transparent 75%, #e5e2dc 75%)"
                         : undefined,
                     backgroundSize:
-                      activeBackdrop.code === "grid" ? "16px 16px" : undefined,
+                      (proofMode || activeBackdrop.code === "grid") ? "16px 16px" : undefined,
                     backgroundPosition:
-                      activeBackdrop.code === "grid"
+                      (proofMode || activeBackdrop.code === "grid")
                         ? "0 0, 0 8px, 8px -8px, -8px 0px"
                         : undefined,
                   }}
@@ -1136,6 +1189,8 @@ export default function GangSheetBuilder({
                 >
                   {/* Safe Margin Dashed Guide */}
                   <div
+                    data-testid="gang-sheet-safe-margin"
+                    hidden={proofMode}
                     style={{
                       left: `${minMarginIn * pxPerIn}px`,
                       top: `${minMarginIn * pxPerIn}px`,
@@ -1146,7 +1201,7 @@ export default function GangSheetBuilder({
                   />
 
                   {/* Live Snap Alignment Guides */}
-                  {guides.map((g, idx) =>
+                  {!proofMode && guides.map((g, idx) =>
                     g.axis === "vertical" ? (
                       <div
                         key={`v_${idx}`}
@@ -1175,6 +1230,8 @@ export default function GangSheetBuilder({
                         data-testid={`gang-sheet-item-${item.id}`}
                         onPointerDown={(e) => {
                           e.stopPropagation()
+                          if (proofMode) return
+                          pendingItemsRef.current = null
                           setSelectedId(item.id)
                           dragStateRef.current = {
                             type: "item",
@@ -1194,8 +1251,10 @@ export default function GangSheetBuilder({
                           height: `${item.heightIn * pxPerIn}px`,
                           transform: `rotate(${item.rotationDeg}deg)`,
                         }}
-                        className={`absolute cursor-move transition-shadow ${
-                          hasIssue
+                        className={`absolute ${proofMode ? "" : "cursor-move"} transition-shadow ${
+                          proofMode
+                            ? ""
+                            : hasIssue
                             ? "ring-2 ring-[#BE123C] bg-[#BE123C]/10"
                             : isSelected
                               ? "ring-2 ring-brand-gold shadow-md"
@@ -1208,6 +1267,32 @@ export default function GangSheetBuilder({
                           draggable={false}
                           className="w-full h-full object-fill pointer-events-none"
                         />
+                        {isSelected && !proofMode && (
+                          <button
+                            type="button"
+                            data-testid="gang-resize-handle"
+                            aria-label={t("dtfResizeArtwork")}
+                            onPointerDown={(e) => {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              e.currentTarget.setPointerCapture(e.pointerId)
+                              pendingItemsRef.current = null
+                              dragStateRef.current = {
+                                type: "resize",
+                                itemId: item.id,
+                                originalItem: { ...item },
+                                lockAspect,
+                                startClientX: e.clientX,
+                                startClientY: e.clientY,
+                                origXIn: item.xIn,
+                                origYIn: item.yIn,
+                                origPanX: panOffset.x,
+                                origPanY: panOffset.y,
+                              }
+                            }}
+                            className="absolute -right-2 -bottom-2 h-5 w-5 rounded-sm border-2 border-white bg-brand-gold cursor-nwse-resize touch-none z-40"
+                          />
+                        )}
                       </div>
                     )
                   })}
@@ -1220,7 +1305,7 @@ export default function GangSheetBuilder({
         {/* RIGHT COLUMN: Selected Item Transform, Collision Report & Checkout */}
         <aside className={`${mobilePanel === "inspector" ? "fixed bottom-16 inset-x-0 z-50 max-h-[70dvh] overflow-y-auto p-4 bg-brand-cream-light shadow-xl flex" : "hidden"} lg:static lg:max-h-none lg:overflow-visible lg:p-0 lg:shadow-none lg:flex lg:col-span-3 flex-col gap-4`}>
           {/* Selected Item Inspector */}
-          <div className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3">
+          <div data-testid="gang-transform-inspector" style={{ display: proofMode ? "none" : undefined }} className="rounded-2xl border border-brand-stone bg-brand-white p-4 shadow-xs flex flex-col gap-3">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-brown">
               {t("content045")}
             </h2>

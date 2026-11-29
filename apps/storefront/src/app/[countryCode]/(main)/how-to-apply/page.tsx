@@ -5,19 +5,27 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 
 export const dynamic = "force-dynamic"
 
-export const metadata: Metadata = {
-  title: "How to Apply DTF Transfers | Nizamlar DTF USA",
-  description:
-    "Step-by-step preparation and application guide for Nizamlar Direct-to-Film (DTF) transfers. DTF transfer only. Garment not included.",
+export async function generateMetadata(props: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await props.params
+  const { t } = await getTranslation(countryCode)
+  return {
+    title: `${t("howToApply")} | Nizamlar Baskı`,
+    description: t("content003"),
+  }
 }
 
-export default async function HowToApplyDtfPage() {
-  const { t } = await getTranslation("us")
-  const catalog = await fetchDtfCatalog()
+export default async function HowToApplyDtfPage(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
+  const { locale, t } = await getTranslation(countryCode)
+  const catalog = await fetchDtfCatalog(countryCode)
   const specs = catalog?.products || []
   const approvedSpecs = specs.filter((s) => s.application_approved)
   const anyHomeIronVerified = specs.some(
-    (s) => s.application_approved && s.home_iron_verified,
+    (s) => s.application_approved && s.home_iron_verified
   )
 
   return (
@@ -45,7 +53,7 @@ export default async function HowToApplyDtfPage() {
           </span>
         </div>
 
-        {/* General Preparation Workflow (Safe, Non-Numeric Steps) */}
+        {/* General Preparation Workflow */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {[
             {
@@ -108,13 +116,13 @@ export default async function HowToApplyDtfPage() {
                   className="rounded-xl border border-brand-stone bg-brand-cream-light p-4 text-sm"
                 >
                   <strong className="block text-brand-anthracite mb-1">
-                    {spec.title_en}
+                    {locale === "tr" ? spec.title_tr || spec.title_en : spec.title_en}
                   </strong>
                   <pre className="text-xs font-mono text-brand-brown-dark whitespace-pre-wrap">
                     {JSON.stringify(
                       spec.application_instructions_json,
                       null,
-                      2,
+                      2
                     )}
                   </pre>
                 </div>
@@ -143,7 +151,7 @@ export default async function HowToApplyDtfPage() {
 
           <div className="pt-2 flex flex-wrap gap-3">
             <LocalizedClientLink
-              href="/store"
+              href="/dtf/ready-transfers"
               className="rounded-lg bg-brand-anthracite px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-brand-cream-light border border-brand-gold"
             >
               {t("content008")}

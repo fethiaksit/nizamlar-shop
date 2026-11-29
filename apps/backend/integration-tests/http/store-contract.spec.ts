@@ -1,3 +1,6 @@
+import sharp from "sharp"
+import * as tar from "tar"
+import { DEFAULT_DTF_PRICING_RULE } from "../../src/modules/dtf_commerce/pricing"
 import { DTF_COMMERCE_MODULE } from "../../src/modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../src/modules/dtf_commerce/service"
 import fs from "fs"
@@ -393,6 +396,13 @@ medusaIntegrationTestRunner({
       expect(approvedCatalog.data.pricingRule.code).toBe("dealer_private_test")
       const approvedQuote = await api.post("/store/dtf/quote", { countryCode: "us", productType: "custom_dtf", unit: "in", width: 10, height: 12, quantity: 10 }, { headers: customerHeaders })
       expect(approvedQuote.data.quote.ruleCode).toBe("dealer_private_test")
+      const { currency_code, ...retailInput } = DEFAULT_DTF_PRICING_RULE
+      void currency_code
+      const adminHeaders = { Authorization: `Bearer ${admin.data.token}` }
+      await api.post("/admin/dtf/pricing-rules", { ...retailInput, code: "tr_independent_test", country_code: "tr", meter_tiers: [{ min_meters: 0, price_per_meter_cents: 10000 }] }, { headers: adminHeaders })
+      await expect(api.post("/admin/dtf/pricing-rules", { ...retailInput, country_code: "tr", meter_tiers: [{ min_meters: 0, price_per_meter_cents: 10000 }] }, { headers: adminHeaders })).rejects.toMatchObject({ response: { status: 400 } })
+      const afterInvalidEdit = await api.get("/store/dtf/catalog?countryCode=tr", { headers })
+      expect(afterInvalidEdit.data.pricingRule.code).toBe("tr_independent_test")
     })
 
     it("enforces separate transparent production PNG vs garment mockup, DPI validation, and signed DTF cart binding", async () => {
@@ -682,6 +692,25 @@ medusaIntegrationTestRunner({
         quantity: 2,
         item_count: 2,
       })
+      // Long sheets render as bounded server-side strips, never a giant browser canvas.
+      const dtfService = getContainer().resolve<DtfCommerceModuleService>(DTF_COMMERCE_MODULE)
+      const [renderRule] = await dtfService.listDtfPricingRules({ currency_code: "USD", is_active: true }, { take: 1 })
+      await dtfService.updateDtfPricingRules({ id: renderRule.id, target_dpi: 72, min_acceptable_dpi: 72 })
+      const sourcePng = await sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 178, g: 148, b: 96, alpha: 0.8 } } }).png().toBuffer()
+      const segmented = await api.post("/store/dtf/gang-sheets", {
+        renderMode: "server_segmented", sheetWidthIn: 22, sheetLengthIn: 60, quantity: 1,
+        originals: [{ artworkId: "seg_source", fileName: "source.png", mimeType: "image/png", fileBase64: sourcePng.toString("base64") }],
+        items: [{ id: "seg_item", artworkId: "seg_source", fileName: "source.png", mimeType: "image/png", pixelWidth: 100, pixelHeight: 100, xIn: 0.5, yIn: 0.5, widthIn: 1, heightIn: 1, rotationDeg: 90 }],
+      }, { headers })
+      expect(segmented.status).toBe(201)
+      expect(segmented.data.designAsset.pixel_height).toBe(4320)
+      const [segmentedAsset] = await dtfService.listDtfDesignAssets({ id: segmented.data.designAsset.id }, { take: 1 })
+      expect(segmentedAsset.production_asset_path).toMatch(/production-segments\.tar\.gz$/)
+      const entries: string[] = []
+      await tar.t({ file: segmentedAsset.production_asset_path, onReadEntry: (entry) => { entries.push(entry.path) } })
+      expect(entries).toContain("manifest.json")
+      expect(entries.filter((name) => name.endsWith(".png"))).toHaveLength(3)
+
       expect(validSheet.data.quote.subtotalCents).toBe(3580)
     })
 

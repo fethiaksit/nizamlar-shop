@@ -9,6 +9,8 @@ test("studio keeps multiple artworks and auto-nests without losing them", async 
   ])
   const items = page.locator('[data-testid^="gang-sheet-item-"]')
   await expect(items).toHaveCount(2)
+  await page.getByTestId("gang-sheet-viewport").scrollIntoViewIfNeeded()
+  await page.screenshot({ path: path.resolve(__dirname, `../visual/dtf-first-candidates/studio-${info.project.name}.png`), animations: "disabled" })
   await page.getByTestId("gang-auto-place").click()
   await expect(items).toHaveCount(2)
   if (info.project.name !== "desktop") {

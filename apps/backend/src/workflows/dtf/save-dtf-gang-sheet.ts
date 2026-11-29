@@ -1,3 +1,4 @@
+import { renderGangSheetSegments } from "../../modules/dtf_commerce/segmented-render"
 import { verifyGangSheetOriginals, type GangSheetOriginal } from "../../modules/dtf_commerce/gang-sheet-originals"
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -31,7 +32,8 @@ export interface SaveDtfGangSheetWorkflowInput {
   sheetLengthIn: number
   quantity: number
   items: GangSheetItemPlacement[]
-  productionPrintPngBase64: string
+  renderMode?: "client_png" | "server_segmented"
+  productionPrintPngBase64?: string
   previewGarmentColor?: string
   allowLowDpi?: boolean
 }
@@ -96,18 +98,10 @@ const saveDtfGangSheetStep = createStep(
       )
     }
 
-    const stripped = input.productionPrintPngBase64
-      .replace(/^data:[^;]+;base64,/, "")
-      .trim()
-    const productionBuffer = Buffer.from(stripped, "base64")
-    const productionMeta = inspectArtworkBuffer(productionBuffer, "image/png")
-
-    if (!productionMeta.hasTransparency) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        "Gang sheet production file must be an RGBA PNG with transparent background"
-      )
-    }
+    const serverSegmented = input.renderMode === "server_segmented"
+    const productionBuffer = serverSegmented ? null : Buffer.from((input.productionPrintPngBase64 || "").replace(/^data:[^;]+;base64,/, "").trim(), "base64")
+    const productionMeta = productionBuffer ? inspectArtworkBuffer(productionBuffer, "image/png") : { pixelWidth: Math.round(sheetWidthIn * rule.target_dpi), pixelHeight: Math.round(input.sheetLengthIn * rule.target_dpi), hasTransparency: true }
+    if (!productionMeta.hasTransparency) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Gang sheet production file must have a transparent background")
 
     const quote = calculateDtfTransferQuote(
       {
@@ -141,7 +135,7 @@ const saveDtfGangSheetStep = createStep(
       layoutsDir,
       `${fileToken}_gang_sheet_manifest.json`
     )
-    const productionPath = path.join(
+    let productionPath = path.join(
       productionDir,
       `${fileToken}_gang_sheet_transparent.png`
     )
@@ -171,8 +165,17 @@ const saveDtfGangSheetStep = createStep(
       )
       writtenPaths.push(layoutManifestPath)
 
-      fs.writeFileSync(productionPath, productionBuffer)
-      writtenPaths.push(productionPath)
+      let segmentCount = 1
+      if (serverSegmented) {
+        const segmentDirectory = path.join(productionDir, `${fileToken}_segments`)
+        writtenPaths.push(segmentDirectory)
+        const rendered = await renderGangSheetSegments({ items: input.items, originals, sheetWidthIn, sheetLengthIn: input.sheetLengthIn, targetDpi: rule.target_dpi, outputDirectory: segmentDirectory })
+        productionPath = rendered.archivePath
+        segmentCount = rendered.segmentCount
+      } else if (productionBuffer) {
+        fs.writeFileSync(productionPath, productionBuffer)
+        writtenPaths.push(productionPath)
+      }
 
       const initialSig = signDtfQuote(quote)
       const created = await dtfService.createDtfDesignAssets({
@@ -188,8 +191,8 @@ const saveDtfGangSheetStep = createStep(
         pixel_height: productionMeta.pixelHeight,
         effective_dpi: minEffectiveDpi,
         has_transparency: true,
-        file_mime_type: "image/png",
-        original_file_name: `gang-sheet-${sheetWidthIn}x${input.sheetLengthIn}in.png`,
+        file_mime_type: serverSegmented ? "application/gzip" : "image/png",
+        original_file_name: `gang-sheet-${sheetWidthIn}x${input.sheetLengthIn}in${serverSegmented ? ".tar.gz" : ".png"}`,
         preview_garment_color: input.previewGarmentColor || null,
         original_asset_path: layoutManifestPath,
         production_asset_path: productionPath,
@@ -199,6 +202,8 @@ const saveDtfGangSheetStep = createStep(
           sheetWidthIn,
           sheetLengthIn: input.sheetLengthIn,
           itemCount: input.items.length,
+          renderMode: serverSegmented ? "server_segmented" : "client_png",
+          segmentCount,
           utilizationPercent: validationReport.utilizationPercent,
           printerRipVerified: rule.printer_rip_verified,
           items: input.items,
@@ -246,7 +251,7 @@ const saveDtfGangSheetStep = createStep(
     } catch (err) {
       for (const p of writtenPaths) {
         try {
-          if (fs.existsSync(p)) fs.unlinkSync(p)
+          if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true })
         } catch {
           // Ignore cleanup failure
         }
@@ -258,7 +263,7 @@ const saveDtfGangSheetStep = createStep(
     if (!compensation) return
     for (const p of compensation.writtenPaths) {
       try {
-        if (fs.existsSync(p)) fs.unlinkSync(p)
+        if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true })
       } catch {
         // Ignore cleanup failure
       }

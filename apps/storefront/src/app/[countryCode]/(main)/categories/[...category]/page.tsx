@@ -2,6 +2,11 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCategoryByHandle } from "@lib/data/categories"
+import { getTranslation } from "@lib/i18n/server"
+import {
+  localizeCategoryDescription,
+  localizeCategoryName,
+} from "@modules/dtf-first/managed-navigation"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -20,15 +25,21 @@ type Props = {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   try {
-    const productCategory = await getCategoryByHandle(params.category)
+    const [{ locale }, productCategory] = await Promise.all([
+      getTranslation(params.countryCode),
+      getCategoryByHandle(params.category),
+    ])
 
-    const title = productCategory.name + " | Medusa Store"
+    if (!productCategory) {
+      notFound()
+    }
 
-    const description = productCategory.description ?? `${title} category.`
+    const localizedName = localizeCategoryName(productCategory, locale)
+    const localizedDesc = localizeCategoryDescription(productCategory, locale)
 
     return {
-      title: `${title} | Medusa Store`,
-      description,
+      title: `${localizedName} | Nizamlar Baskı`,
+      description: localizedDesc || `${localizedName} — Nizamlar Baskı`,
       alternates: {
         canonical: `${params.category.join("/")}`,
       },
@@ -44,7 +55,10 @@ export default async function CategoryPage(props: Props) {
   const { sortBy, page } = searchParams
   const optionValueIds = parseOptionValueIds(searchParams)
 
-  const productCategory = await getCategoryByHandle(params.category)
+  const [{ locale }, productCategory] = await Promise.all([
+    getTranslation(params.countryCode),
+    getCategoryByHandle(params.category),
+  ])
 
   if (!productCategory) {
     notFound()
@@ -56,6 +70,7 @@ export default async function CategoryPage(props: Props) {
       sortBy={sortBy}
       page={page}
       countryCode={params.countryCode}
+      locale={locale}
       optionValueIds={optionValueIds}
     />
   )

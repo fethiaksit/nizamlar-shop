@@ -11,8 +11,11 @@ export const metadata: Metadata = {
     "Frequently asked questions about ordering Ready-to-Press DTF transfers, Custom DTF Studio files, 22-inch Gang Sheets, and express shipping from Türkiye to the USA.",
 }
 
-export default async function UsDtfFaqPage() {
-  const { t } = await getTranslation("us")
+export default async function UsDtfFaqPage(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
+  const { t } = await getTranslation(countryCode)
   const FAQ_ITEMS = [
     { q: t("faqQ0"), a: t("faqA0") },
     { q: t("faqQ1"), a: t("faqA1") },

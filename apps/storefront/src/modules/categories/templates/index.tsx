@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
+import type { Locale } from "@lib/i18n/dictionaries"
 import InteractiveLink from "@modules/common/components/interactive-link"
+import {
+  localizeCategoryDescription,
+  localizeCategoryName,
+} from "@modules/dtf-first/managed-navigation"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -15,12 +20,14 @@ export default function CategoryTemplate({
   sortBy,
   page,
   countryCode,
+  locale = "tr",
   optionValueIds,
 }: {
   category: HttpTypes.StoreProductCategory
   sortBy?: SortOptions
   page?: string
   countryCode: string
+  locale?: Locale
   optionValueIds?: OptionValueIds
 }) {
   const pageNumber = page ? parseInt(page) : 1
@@ -30,14 +37,17 @@ export default function CategoryTemplate({
 
   const parents = [] as HttpTypes.StoreProductCategory[]
 
-  const getParents = (category: HttpTypes.StoreProductCategory) => {
-    if (category.parent_category) {
-      parents.push(category.parent_category)
-      getParents(category.parent_category)
+  const getParents = (cat: HttpTypes.StoreProductCategory) => {
+    if (cat.parent_category) {
+      parents.push(cat.parent_category)
+      getParents(cat.parent_category)
     }
   }
 
   getParents(category)
+
+  const categoryTitle = localizeCategoryName(category, locale)
+  const categoryDesc = localizeCategoryDescription(category, locale)
 
   return (
     <div
@@ -50,7 +60,7 @@ export default function CategoryTemplate({
         hideOptionsPicker
       />
       <div className="w-full">
-        <div className="flex flex-row mb-8 text-2xl-semi gap-4">
+        <div className="flex flex-row mb-6 text-2xl-semi gap-4">
           {parents &&
             parents.map((parent) => (
               <span key={parent.id} className="text-ui-fg-subtle">
@@ -59,25 +69,25 @@ export default function CategoryTemplate({
                   href={`/categories/${parent.handle}`}
                   data-testid="sort-by-link"
                 >
-                  {parent.name}
+                  {localizeCategoryName(parent, locale)}
                 </LocalizedClientLink>
                 /
               </span>
             ))}
-          <h1 data-testid="category-page-title">{category.name}</h1>
+          <h1 data-testid="category-page-title">{categoryTitle}</h1>
         </div>
-        {category.description && (
-          <div className="mb-8 text-base-regular">
-            <p>{category.description}</p>
+        {categoryDesc && (
+          <div className="mb-8 text-base-regular text-[#49372E]">
+            <p>{categoryDesc}</p>
           </div>
         )}
-        {category.category_children && (
+        {category.category_children && category.category_children.length > 0 && (
           <div className="mb-8 text-base-large">
             <ul className="grid grid-cols-1 gap-2">
-              {category.category_children?.map((c) => (
+              {category.category_children.map((c) => (
                 <li key={c.id}>
                   <InteractiveLink href={`/categories/${c.handle}`}>
-                    {c.name}
+                    {localizeCategoryName(c, locale)}
                   </InteractiveLink>
                 </li>
               ))}

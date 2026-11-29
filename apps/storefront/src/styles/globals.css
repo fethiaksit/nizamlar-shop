@@ -2031,16 +2031,21 @@ summary:focus-visible {
 }
 .brand-footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  gap: 40px;
-  padding-top: 72px;
-  padding-bottom: 64px;
+  grid-template-columns: 1.55fr repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  padding-top: 64px;
+  padding-bottom: 56px;
 }
 .brand-footer-logo {
+  display: inline-block;
   font-size: 20px;
   letter-spacing: -0.04em;
   font-weight: 800;
   color: var(--brand-cream-light);
+  transition: color 160ms ease;
+}
+.brand-footer-logo:hover {
+  color: var(--brand-gold-hover);
 }
 .brand-footer-logo span {
   display: block;
@@ -2049,13 +2054,14 @@ summary:focus-visible {
   margin-top: 6px;
   font-weight: 600;
   color: var(--brand-gold-hover);
+  text-transform: uppercase;
 }
 .brand-footer p {
   font-size: 13px;
   line-height: 1.7;
   color: var(--brand-stone-light);
-  margin-top: 16px;
-  max-width: 340px;
+  margin-top: 14px;
+  max-width: 320px;
 }
 .brand-footer h3 {
   font-size: 12px;
@@ -2063,7 +2069,7 @@ summary:focus-visible {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--brand-cream-light);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   position: relative;
 }
 .brand-footer h3::after {
@@ -2074,14 +2080,17 @@ summary:focus-visible {
   background-color: var(--brand-gold);
   margin-top: 8px;
 }
-.brand-footer-grid > div > a:not(.brand-footer-logo) {
-  display: block;
+.brand-footer-grid > div > a:not(.brand-footer-logo),
+.brand-footer-link {
+  display: inline-block;
   font-size: 13px;
+  line-height: 1.5;
   color: var(--brand-stone-light);
-  margin: 12px 0;
+  padding: 5px 0;
   transition: color 160ms ease;
 }
-.brand-footer-grid > div > a:not(.brand-footer-logo):hover {
+.brand-footer-grid > div > a:not(.brand-footer-logo):hover,
+.brand-footer-link:hover {
   color: var(--brand-gold-hover);
 }
 .brand-footer-bottom {
@@ -2091,17 +2100,30 @@ summary:focus-visible {
   font-size: 12px;
   color: var(--brand-stone-light);
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .brand-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
-    padding-top: 45px;
-    padding-bottom: 35px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    padding-top: 48px;
+    padding-bottom: 40px;
   }
   .brand-footer-grid > div:first-child {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 767px) {
+  .brand-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 40px;
+    padding-bottom: 32px;
+  }
+  .brand-footer-brand {
+    padding-bottom: 16px;
   }
 }
 

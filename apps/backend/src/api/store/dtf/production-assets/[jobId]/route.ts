@@ -90,7 +90,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
 
   const ext = path.extname(resolved).toLowerCase()
   const contentType =
-    ext === ".webp"
+    ext === ".gz" ? "application/gzip" : ext === ".webp"
       ? "image/webp"
       : ext === ".jpg" || ext === ".jpeg"
         ? "image/jpeg"
@@ -100,7 +100,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
             ? "application/json"
             : "image/png"
 
-  const downloadFilename = `${job.production_ref}_${rawKind}${ext || ".png"}`
+  const downloadFilename = `${job.production_ref}_${rawKind}${resolved.endsWith(".tar.gz") ? ".tar.gz" : ext || ".png"}`
   const fileBuffer = fs.readFileSync(resolved)
 
   res.setHeader("Content-Type", contentType)

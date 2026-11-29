@@ -10,4 +10,5 @@ it("revalidates signed currency, amount, quantity and bound design before checko
   expect(() => check({ unitPrice: 0.01 })).toThrow()
   expect(() => check({ designAssetId: "asset_2" })).toThrow()
   expect(() => check({ signature: signDtfQuote(quote) })).toThrow()
+  expect(() => check({ designAssetId: undefined, signature: signDtfQuote(quote) })).toThrow()
 })

@@ -1,4 +1,5 @@
-import { managedDtfNavigation } from "@modules/dtf-first/managed-navigation"
+import { buildStorefrontNavigation } from "@modules/dtf-first/managed-navigation"
+import { listCategories } from "@lib/data/categories"
 import { getSiteContent } from "@lib/data/site-content"
 import { Suspense } from "react"
 import { getTranslation } from "@lib/i18n/server"
@@ -13,21 +14,36 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import CartButton from "@modules/layout/components/cart-button"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
+import DesktopNavMenu from "./desktop-menu"
 
 export default async function Nav({
   countryCode,
 }: {
   countryCode?: string
 } = {}) {
-  const { t } = await getTranslation(countryCode)
-  const [regions, content] = await Promise.all([listRegions().then((regions: StoreRegion[]) => regions), getSiteContent()])
-  const dtfNavigation = managedDtfNavigation(content.settings?.navigation_items)
+  const { locale, t } = await getTranslation(countryCode)
+  const [regions, content, categories] = await Promise.all([
+    listRegions()
+      .then((res: StoreRegion[]) => res)
+      .catch(() => []),
+    getSiteContent(),
+    listCategories({
+      fields: "id,name,handle,parent_category_id,+metadata",
+    }).catch(() => []),
+  ])
+
+  const navigationModel = buildStorefrontNavigation({
+    locale,
+    countryCode,
+    siteSettings: content.settings,
+    categories,
+  })
 
   return (
     <div className="sticky top-0 inset-x-0 z-[40]">
       <header className="relative h-[76px] mx-auto bg-[#222325] border-b border-[#B29460]/20 text-[#F3EFE7] transition-colors">
-        <nav className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between w-full h-full">
-          {/* 1. SOL: Gerçek Nizamlar Baskı Vektör Logosu */}
+        <nav className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-x-3 w-full h-full">
+          {/* 1. LEFT: Brand Logo */}
           <div className="flex items-center shrink-0 min-w-0">
             <LocalizedClientLink
               href="/"
@@ -46,40 +62,38 @@ export default async function Nav({
             </LocalizedClientLink>
           </div>
 
-          {/* 2. ORTA: Mağaza, Koleksiyon ve Tasarım Oluştur (Desktop) */}
-          <div className="hidden min-[1440px]:flex items-center gap-x-4 h-full">
-            {dtfNavigation.map((item) => (
-              item.children ? <details key={item.name} className="relative group">
-                <summary className="cursor-pointer text-xs font-semibold py-3">{item.title || t(item.name)}</summary>
-                <div className="absolute left-0 top-full min-w-56 rounded-lg bg-[#222325] border border-[#B29460]/30 p-2 shadow-xl">
-                  {item.children.map((child) => <LocalizedClientLink key={child.name} href={child.href} className="block px-3 py-2 text-sm hover:text-[#B29460]">{child.title || t(child.name)}</LocalizedClientLink>)}
-                </div>
-              </details> : <LocalizedClientLink key={item.name} href={item.href} className="text-xs font-semibold hover:text-[#B29460]">{item.title || t(item.name)}</LocalizedClientLink>
-            ))}
+          {/* 2. CENTER: Desktop Navigation */}
+          <Suspense fallback={null}>
+            <DesktopNavMenu items={navigationModel.headerItems} />
+          </Suspense>
 
-          </div>
+          {/* 3. RIGHT: Quick Gang Sheet CTA, Corporate Link, Language, Search, Account, Cart, Menu */}
+          <div className="flex items-center gap-x-1.5 sm:gap-x-2.5 h-full justify-end flex-none shrink-0 min-w-0">
+            <LocalizedClientLink
+              href="/gang-sheet-builder"
+              data-testid="nav-gang-sheet-link"
+              className="hidden md:inline-flex items-center rounded-full border border-[#B29460]/45 bg-[#B29460]/15 px-3 py-1.5 text-[11px] font-bold text-[#B29460] hover:bg-[#B29460] hover:text-[#222325] transition-colors whitespace-nowrap shrink-0"
+            >
+              {t("gangSheetBuilder")}
+            </LocalizedClientLink>
 
-          {/* 3. SAĞ: Kurumsal Web, Arama, Hesap, Sepet ve Menü */}
-          <div className="flex items-center gap-x-2 sm:gap-x-3.5 h-full justify-end flex-none shrink-0 min-w-0">
-            {/* Kurumsal Web Linki (Geniş Ekran) */}
-            <div className="hidden min-[1440px]:flex items-center shrink-0">
+            <div className="hidden 2xl:flex items-center shrink-0">
               <a
-                href="https://nizamlarbaski.com"
+                href={navigationModel.corporateLink.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-semibold text-[#F3EFE7]/70 hover:text-[#B29460] transition-colors py-1.5 px-2.5 rounded hover:bg-white/5"
+                className="text-xs font-semibold text-[#F3EFE7]/70 hover:text-[#B29460] transition-colors py-1.5 px-2.5 rounded hover:bg-white/5 whitespace-nowrap"
               >
-                {t("corporateWebsite")} ↗
+                {navigationModel.corporateLink.title} ↗
               </a>
             </div>
 
-            <div className="hidden min-[1440px]:block h-4 w-[1px] bg-[#B29460]/20 shrink-0" />
+            <div className="hidden md:block h-4 w-[1px] bg-[#B29460]/20 shrink-0" />
 
-            {/* Arama */}
             <NavbarLanguage />
             <Search />
 
-            {/* Hesabım (Desktop) */}
+            {/* Account (Desktop/Tablet) */}
             <LocalizedClientLink
               className="hidden sm:flex relative w-10 h-10 items-center justify-center shrink-0 text-[#F3EFE7]/80 hover:text-[#B29460] transition-colors rounded-full hover:bg-white/5 focus:outline-none"
               href="/account"
@@ -90,7 +104,7 @@ export default async function Nav({
               <User size="20" color="currentColor" />
             </LocalizedClientLink>
 
-            {/* Sepet Dropdown / Butonu */}
+            {/* Cart Button / Dropdown */}
             <Suspense
               fallback={
                 <LocalizedClientLink
@@ -107,9 +121,15 @@ export default async function Nav({
               <CartButton />
             </Suspense>
 
-            {/* Hamburger Menü (SideMenu) */}
+            {/* Side Menu */}
             <div className="flex items-center h-full shrink-0">
-              <SideMenu regions={regions} countryCode={countryCode} navigation={dtfNavigation} />
+              <Suspense fallback={null}>
+                <SideMenu
+                  regions={regions}
+                  countryCode={countryCode}
+                  navigationModel={navigationModel}
+                />
+              </Suspense>
             </div>
           </div>
         </nav>

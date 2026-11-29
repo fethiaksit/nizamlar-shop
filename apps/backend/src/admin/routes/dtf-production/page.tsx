@@ -188,7 +188,7 @@ const DtfProductionAdminPage = () => {
               DTF Transfer Film Production &amp; US Fulfillment
             </Heading>
             <Text className="text-sm text-[#F3EFE7]">
-              Manage artwork review, 300-DPI transparent RIP downloads, QC notes, Nizamlar ERP sync, and US tracking numbers.
+              Manage artwork review, Transparent print/segment downloads, QC notes, Nizamlar ERP sync, and US tracking numbers.
             </Text>
           </div>
           <div className="flex items-center gap-2">
@@ -361,7 +361,7 @@ const DtfProductionAdminPage = () => {
                             void handleDownloadSignedAsset(job.id, "production")
                           }
                         >
-                          Download Transparent Print PNG
+                          Download Print File / Segments
                         </Button>
                         <Button
                           variant="secondary"

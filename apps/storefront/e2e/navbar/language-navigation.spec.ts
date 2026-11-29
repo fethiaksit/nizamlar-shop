@@ -56,7 +56,7 @@ test("language changes preserve US route, query and cart cookies across refresh"
   await expect(page).toHaveURL(/\/us\/how-to-apply\?source=language-test$/)
   await expect(page.getByTestId("nav-language-button")).toContainText("TR")
   await page.getByTestId("nav-menu-button").click()
-  await expect(page.getByTestId("nav-menu-popup")).toContainText("DTF Baskılar")
+  await expect(page.getByTestId("nav-menu-popup")).toContainText("DTF Baskı")
   await page.keyboard.press("Escape")
   await page.reload()
   await expect(page.locator("html")).toHaveAttribute("lang", "tr")

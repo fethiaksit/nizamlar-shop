@@ -165,7 +165,7 @@ export default async function Home(props: {
       <section
         id="popular-products"
         data-testid="popular-products-section"
-        className="py-20 bg-brand-cream-light border-b border-brand-stone"
+        className="py-20 scroll-mt-24 bg-brand-cream-light border-b border-brand-stone"
       >
         <div className="content-container">
           <div className="flex flex-col small:flex-row small:items-end justify-between gap-4 mb-12">

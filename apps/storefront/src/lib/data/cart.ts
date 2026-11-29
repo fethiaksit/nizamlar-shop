@@ -551,9 +551,13 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   }
 
   if (cartId) {
-    await updateCart({ region_id: region.id })
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag, { expire: 0 })
+    try {
+      await updateCart({ region_id: region.id })
+      const cartCacheTag = await getCacheTag("carts")
+      revalidateTag(cartCacheTag, { expire: 0 })
+    } catch {
+      await removeCartId()
+    }
   }
 
   const regionCacheTag = await getCacheTag("regions")
@@ -562,7 +566,14 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   const productsCacheTag = await getCacheTag("products")
   revalidateTag(productsCacheTag, { expire: 0 })
 
-  redirect(`/${countryCode}${currentPath}`)
+  const normalizedTargetPath =
+    !currentPath || currentPath === "/"
+      ? ""
+      : currentPath.startsWith("/")
+        ? currentPath
+        : `/${currentPath}`
+
+  redirect(`/${countryCode}${normalizedTargetPath}`)
 }
 
 export async function listCartOptions() {

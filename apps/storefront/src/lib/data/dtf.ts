@@ -1,4 +1,10 @@
-import { authenticatedDtfFetch } from "./dtf-actions"
+import { authenticatedDtfFetch as fetchDtfAction } from "./dtf-actions"
+
+async function authenticatedDtfFetch<T>(path: Parameters<typeof fetchDtfAction>[0], options: Parameters<typeof fetchDtfAction>[1]): Promise<T> {
+  const result = await fetchDtfAction<T>(path, options)
+  if (!result.ok) throw new Error(result.message)
+  return result.data
+}
 
 export const DTF_GARMENT_DISCLAIMER =
   "DTF transfer only. Garment not included."
@@ -241,7 +247,8 @@ export async function saveDtfGangSheet(input: {
   sheetLengthIn: number
   quantity: number
   items: GangSheetServerItemInput[]
-  productionPrintPngBase64: string
+  renderMode?: "client_png" | "server_segmented"
+  productionPrintPngBase64?: string
   previewGarmentColor?: string
   allowLowDpi?: boolean
 }): Promise<SavedGangSheetResponse> {

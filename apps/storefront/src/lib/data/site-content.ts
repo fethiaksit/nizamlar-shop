@@ -156,8 +156,8 @@ export async function getSiteContent(): Promise<SiteContentResponse> {
         "x-publishable-api-key": publishableKey,
       },
       next: {
-        revalidate: 30,
-        tags: ["site-content"],
+        revalidate: 15,
+        tags: ["site-content", "navigation"],
       },
     })
 

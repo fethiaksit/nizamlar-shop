@@ -3,8 +3,10 @@ import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
 
 export const listCategories = async (query?: Record<string, unknown>) => {
+  const cacheOptions = await getCacheOptions("categories")
   const next = {
-    ...(await getCacheOptions("categories")),
+    tags: Array.from(new Set(["categories", ...(cacheOptions.tags || [])])),
+    revalidate: 60,
   }
 
   const limit = query?.limit || 100
@@ -15,12 +17,11 @@ export const listCategories = async (query?: Record<string, unknown>) => {
       {
         query: {
           fields:
-            "*category_children, *products, *parent_category, *parent_category.parent_category",
+            "*category_children, *products, *parent_category, *parent_category.parent_category, +metadata",
           limit,
           ...query,
         },
         next,
-        cache: "force-cache",
       }
     )
     .then(({ product_categories }) => product_categories)
@@ -29,8 +30,12 @@ export const listCategories = async (query?: Record<string, unknown>) => {
 export const getCategoryByHandle = async (categoryHandle: string[]) => {
   const handle = `${categoryHandle.join("/")}`
 
+  const cacheOptions = await getCacheOptions("categories")
   const next = {
-    ...(await getCacheOptions("categories")),
+    tags: Array.from(
+      new Set(["categories", `category-${handle}`, ...(cacheOptions.tags || [])])
+    ),
+    revalidate: 60,
   }
 
   return sdk.client
@@ -38,11 +43,10 @@ export const getCategoryByHandle = async (categoryHandle: string[]) => {
       `/store/product-categories`,
       {
         query: {
-          fields: "*category_children, *products",
+          fields: "*category_children, *products, +metadata",
           handle,
         },
         next,
-        cache: "force-cache",
       }
     )
     .then(({ product_categories }) => product_categories[0])

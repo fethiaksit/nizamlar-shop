@@ -168,28 +168,44 @@ export async function setupAdminTables() {
         'https://linkedin.com/company/nizamlarbaski',
         '© 2026 Nizamlar Baskı Tekstil San. ve Tic. Ltd. Şti. Tüm Hakları Saklıdır.',
         '[
-          {"title": "Koleksiyon", "href": "/store"},
-          {"title": "3D Stüdyo", "href": "/#tshirt3d-experience"},
-          {"title": "Askılık", "href": "/#collection-rack"},
-          {"title": "Baskı Çözümleri", "href": "/#print-services"},
-          {"title": "Kurumsal", "href": "/#bulk-production"}
+          {"title": "Ana Sayfa", "title_en": "Home", "href": "/"},
+          {"title": "DTF Baskı", "title_en": "DTF Printing", "href": "/dtf"},
+          {"title": "Gang Sheet Oluşturucu", "title_en": "Gang Sheet Builder", "href": "/gang-sheet-builder"},
+          {"title": "Hazır Dosya Yükle", "title_en": "Upload Ready File", "href": "/dtf/upload"},
+          {"title": "Özel Ölçü DTF Baskı", "title_en": "Custom Size DTF", "href": "/dtf/upload?mode=custom"},
+          {"title": "Hazır DTF Transferler", "title_en": "Ready DTF Transfers", "href": "/dtf/ready-transfers"},
+          {"title": "Toptan DTF", "title_en": "Wholesale DTF", "href": "/dtf/wholesale"},
+          {"title": "Tekstil", "title_en": "Textiles", "href": "/textiles"},
+          {"title": "Nasıl Uygulanır?", "title_en": "How to Apply", "href": "/how-to-apply"},
+          {"title": "Sipariş Takibi", "title_en": "Track Order", "href": "/order-tracking"},
+          {"title": "İletişim", "title_en": "Contact", "href": "/contact"}
         ]'::jsonb,
         '[
-          {"title": "Ürünler", "links": [
-            {"title": "Oversize Tişörtler", "href": "/store"},
-            {"title": "Kapüşonlu Sweatshirt", "href": "/store"},
-            {"title": "Essential Kazaklar", "href": "/store"},
-            {"title": "Kanvas Bez Çantalar", "href": "/store"}
+          {"title": "DTF Baskı", "title_en": "DTF Printing", "links": [
+            {"title": "Gang Sheet Oluşturucu", "title_en": "Gang Sheet Builder", "href": "/gang-sheet-builder"},
+            {"title": "Hazır Dosya Yükle", "title_en": "Upload Ready File", "href": "/dtf/upload"},
+            {"title": "Özel Ölçü DTF Baskı", "title_en": "Custom Size DTF", "href": "/dtf/upload?mode=custom"},
+            {"title": "Hazır DTF Transferler", "title_en": "Ready DTF Transfers", "href": "/dtf/ready-transfers"},
+            {"title": "Toptan DTF", "title_en": "Wholesale DTF", "href": "/dtf/wholesale"}
           ]},
-          {"title": "Baskı Teknolojileri", "links": [
-            {"title": "Yüksek Çözünürlüklü DTF", "href": "/#print-services"},
-            {"title": "Endüstriyel Serigrafi", "href": "/#print-services"},
-            {"title": "Özel Nakış & Flok", "href": "/#print-services"}
+          {"title": "Tekstil", "title_en": "Textiles", "links": [
+            {"title": "Tişörtler", "title_en": "T-Shirts", "href": "/categories/shirts"},
+            {"title": "Sweatshirtler", "title_en": "Sweatshirts", "href": "/categories/sweatshirts"},
+            {"title": "Pantolonlar", "title_en": "Pants", "href": "/categories/pants"},
+            {"title": "Koleksiyonlar", "title_en": "Collections", "href": "/store"},
+            {"title": "3D Tasarım Stüdyosu", "title_en": "3D Design Studio", "href": "/textiles#tshirt3d-experience"}
           ]},
-          {"title": "Kurumsal", "links": [
-            {"title": "Hakkımızda", "href": "/about"},
-            {"title": "Toplu Üretim", "href": "/#bulk-production"},
-            {"title": "İletişim", "href": "/contact"}
+          {"title": "Müşteri Hizmetleri", "title_en": "Customer Care", "links": [
+            {"title": "Sipariş Takibi", "title_en": "Track Order", "href": "/order-tracking"},
+            {"title": "Uygulama Rehberi", "title_en": "Application Guide", "href": "/how-to-apply"},
+            {"title": "Teslimat", "title_en": "Shipping", "href": "/shipping"},
+            {"title": "İade Koşulları", "title_en": "Returns", "href": "/returns"},
+            {"title": "İletişim", "title_en": "Contact", "href": "/contact"},
+            {"title": "Hesabım", "title_en": "My Account", "href": "/account"}
+          ]},
+          {"title": "Yasal", "title_en": "Legal", "links": [
+            {"title": "Satış Koşulları", "title_en": "Terms of Sale", "href": "/terms"},
+            {"title": "Gizlilik Politikası", "title_en": "Privacy Policy", "href": "/privacy"}
           ]}
         ]'::jsonb,
         true

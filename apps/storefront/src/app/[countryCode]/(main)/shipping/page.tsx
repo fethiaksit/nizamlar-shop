@@ -11,16 +11,22 @@ import {
 export const dynamic = "force-dynamic"
 export const revalidate = 60
 
-export const metadata: Metadata = {
-  title: "Shipping information",
-  description: "Shipping rates and delivery times.",
+export async function generateMetadata(props: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await props.params
+  const { t } = await getTranslation(countryCode)
+  return {
+    title: `${t("shipping")} | Nizamlar Baskı`,
+    description: t("shippingRates"),
+  }
 }
 
 export default async function ShippingPage(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
-  const { t } = await getTranslation(countryCode)
+  const { locale, t } = await getTranslation(countryCode)
   const isUs = countryCode.toLowerCase() === "us"
   const { current, currencyCode } = await getStorePolicies(countryCode)
 
@@ -41,11 +47,15 @@ export default async function ShippingPage(props: {
           <p>
             {countryCode.toUpperCase()} · {t("shippingRates")}
           </p>
-          <ShippingSummary policies={current} currencyCode={currencyCode} />
+          <ShippingSummary
+            policies={current}
+            currencyCode={currencyCode}
+            locale={locale}
+          />
           <p className="text-ui-fg-subtle">{t("shippingFinal")}</p>
         </>
       ) : (
-        <PoliciesUnavailable />
+        <PoliciesUnavailable locale={locale} />
       )}
     </PolicyPage>
   )
