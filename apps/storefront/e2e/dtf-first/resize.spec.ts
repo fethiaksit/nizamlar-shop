@@ -94,3 +94,23 @@ test("pointer resize commits one undoable change", async ({ page }) => {
   const redone = await artwork.boundingBox()
   expect(redone!.width).toBeCloseTo(after!.width, 0)
 })
+
+test("fit to screen contains the full longest configured sheet", async ({ page }, info) => {
+  await page.goto("/us/gang-sheet-builder")
+  if (info.project.name !== "desktop") {
+    await page.getByRole("button", { name: "Artwork & film", exact: true }).click()
+  }
+  await page.getByTestId("gang-sheet-length-select").selectOption("120")
+  if (info.project.name !== "desktop") {
+    await page.getByRole("button", { name: "Close panel", exact: true }).click()
+  }
+  await page.getByTestId("gang-fit-screen").click()
+  const sheet = await page.getByTestId("gang-sheet-surface").boundingBox()
+  const viewport = await page.getByTestId("gang-sheet-viewport").boundingBox()
+  expect(sheet).not.toBeNull()
+  expect(viewport).not.toBeNull()
+  expect(sheet!.x).toBeGreaterThanOrEqual(viewport!.x)
+  expect(sheet!.y).toBeGreaterThanOrEqual(viewport!.y)
+  expect(sheet!.x + sheet!.width).toBeLessThanOrEqual(viewport!.x + viewport!.width)
+  expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(viewport!.y + viewport!.height)
+})

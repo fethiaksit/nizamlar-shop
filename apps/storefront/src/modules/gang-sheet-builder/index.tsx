@@ -159,6 +159,7 @@ export default function GangSheetBuilder({
   const [statusMessage, setStatusMessage] = useState<string>("")
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
   const dragStateRef = useRef<{
     type: "item" | "pan" | "resize"
     originalItem?: GangSheetCanvasItem
@@ -1030,7 +1031,7 @@ export default function GangSheetBuilder({
                 type="button"
                 aria-label={t("content053")}
                 onClick={() =>
-                  setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))
+                  setZoom((z) => Math.max(0.01, Number((z - 0.15).toFixed(2))))
                 }
                 className="rounded border border-brand-stone bg-brand-cream-light px-2 py-1"
               >
@@ -1051,13 +1052,18 @@ export default function GangSheetBuilder({
               </button>
               <button
                 type="button"
+                data-testid="gang-fit-screen"
                 onClick={() => {
-                  setZoom(1)
+                  const viewport = viewportRef.current
+                  if (!viewport) return
+                  const fit = Math.min((viewport.clientWidth - 96) / (sheetWidthIn * BASE_PX_PER_INCH), (viewport.clientHeight - 96) / (sheetLengthIn * BASE_PX_PER_INCH), 2.2)
+                  setZoom(Math.max(0.01, fit))
                   setPanOffset({ x: 0, y: 0 })
+                  viewport.scrollTo({ left: 0, top: 0 })
                 }}
                 className="rounded border border-brand-stone bg-brand-cream-light px-2 py-1 text-[11px]"
               >
-                {t("content044")}
+                {t("dtfFitScreen")}
               </button>
             </div>
           </div>
@@ -1090,6 +1096,7 @@ export default function GangSheetBuilder({
 
           {/* Interactive Rulers + Sheet Viewport */}
           <div
+            ref={viewportRef}
             data-testid="gang-sheet-viewport"
             onPointerMove={handlePointerMoveCanvas}
             onPointerUp={handlePointerUpCanvas}

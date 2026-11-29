@@ -1,4 +1,5 @@
 export const dtfFirstEn = {
+  dtfFitScreen: "Fit to screen",
   dtfProof: "Proof preview",
   dtfExitProof: "Exit proof preview",
   dtfResizeArtwork: "Resize selected artwork",
@@ -45,6 +46,7 @@ export const dtfFirstEn = {
 } as const
 
 export const dtfFirstTr: Record<keyof typeof dtfFirstEn, string> = {
+  dtfFitScreen: "Ekrana sığdır",
   dtfProof: "Baskı önizlemesi",
   dtfExitProof: "Baskı önizlemesinden çık",
   dtfResizeArtwork: "Seçili görseli boyutlandır",
