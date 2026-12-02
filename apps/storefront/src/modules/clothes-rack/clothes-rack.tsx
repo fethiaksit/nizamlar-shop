@@ -51,6 +51,8 @@ export type ClothesRackProps = {
   hanger?: HangerFinish;
   /** Show the product name under the facing garment. Default true. */
   showCaption?: boolean;
+  /** Show the selection/detail call to action. Disable for decorative brand scenes. Default true. */
+  showSelectionAction?: boolean;
   /** Open a detail view when the facing garment is clicked (or Enter is pressed). Default true. */
   detail?: boolean;
   /** How much of the box height a garment takes, from 0.25 to 0.42. Default 0.4. */
@@ -195,6 +197,7 @@ export function ClothesRack({
   rail = "chrome",
   hanger = "wood",
   showCaption = true,
+  showSelectionAction = true,
   detail = true,
   size = 0.4,
   activeIndex: controlledActiveIndex,
@@ -1500,20 +1503,22 @@ export function ClothesRack({
         {status}
       </div>
 
-      <div
-        ref={pillRef}
-        className="pointer-events-none absolute top-0 left-1/2 z-[1]"
-        style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: "opacity 0.3s ease" }}
-        inert={open || unavailable}
-        aria-hidden={unavailable}
-        onPointerLeave={(event) => {
-          if (!canvasBoxRef.current?.contains(event.relatedTarget as Node | null)) engineRef.current?.releaseHover();
-        }}
-      >
-        <button type="button" onClick={onPill} className={`${pill} pointer-events-auto`}>
-          Ürünü İncele
-        </button>
-      </div>
+      {showSelectionAction ? (
+        <div
+          ref={pillRef}
+          className="pointer-events-none absolute top-0 left-1/2 z-[1]"
+          style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: "opacity 0.3s ease" }}
+          inert={open || unavailable}
+          aria-hidden={unavailable}
+          onPointerLeave={(event) => {
+            if (!canvasBoxRef.current?.contains(event.relatedTarget as Node | null)) engineRef.current?.releaseHover();
+          }}
+        >
+          <button type="button" onClick={onPill} className={`${pill} pointer-events-auto`}>
+            Ürünü İncele
+          </button>
+        </div>
+      ) : null}
 
       <div
         ref={dialogRef}
@@ -1588,9 +1593,11 @@ export function ClothesRack({
               {String(detailIndex + 1).padStart(2, "0")} / {String(names.length).padStart(2, "0")}
             </span>
             <h3 className="m-0 mb-1 text-[32px] leading-[1.1] font-normal tracking-[-0.02em] text-[var(--cr-ink)]">{shown?.name}</h3>
-            <button type="button" onClick={() => select(detailIndex)} className={pill}>
-              Ürünü İncele
-            </button>
+            {showSelectionAction ? (
+              <button type="button" onClick={() => select(detailIndex)} className={pill}>
+                Ürünü İncele
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { getTranslation } from "@lib/i18n/server"
 import { fetchDtfCatalog } from "@lib/data/dtf"
 import Link from "@modules/common/components/localized-client-link"
 import TransferFilm from "@modules/dtf-first/film"
+import HomeBrandExperience from "@modules/clothes-rack/home-brand-experience"
 
 export const dynamic = "force-dynamic"
 
@@ -50,7 +51,7 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
           <figure className="min-w-0">{bannerImage ? <img src={bannerImage} alt={managedHero?.image_alt || banner?.title || t("dtfPrint")} className="w-full h-80 object-contain" /> : <TransferFilm />}<figcaption className="text-center text-[10px] text-white/50 mt-2">{bannerImage ? banner?.subtitle || managedHero?.image_alt : t("dtfVisualCaption")}</figcaption></figure>
         </div>
       </section>
-      <section className="content-container py-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label={t("dtfPrint")}>
+      <section data-testid="dtf-sales-options" className="content-container py-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label={t("dtfPrint")}>
         {options.map((option) => <article key={option.mark} className="border border-[#B29460]/30 rounded-lg p-5 flex flex-col">
           <div className="flex items-center justify-between text-[#B29460] text-xs font-bold"><span>{option.mark} / DTF</span><span aria-hidden="true">↗</span></div>
           <TransferFilm compact />
@@ -58,6 +59,7 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
           <Link href={option.href} className="font-bold text-sm mt-5 underline underline-offset-4">{t("dtfOrder")} →</Link>
         </article>)}
       </section>
+      <HomeBrandExperience countryCode={countryCode} />
       <section className="content-container py-10 border-t border-[#B29460]/20">
         <h2 className="text-2xl font-bold">{t("dtfReady")}</h2>
         {transfers.length ? <div className="grid grid-cols-2 lg:grid-cols-3 gap-5 mt-6">{transfers.map((product) => <Link key={product.id} href={`/products/${product.handle}`} className="block border border-[#B29460]/20 rounded-lg p-4">{product.thumbnail && <img src={product.thumbnail} alt={product.title || ""} className="aspect-square w-full object-contain" />}<h3 className="font-bold mt-3">{product.title}</h3></Link>)}</div> : <p className="text-sm text-[#49372E] mt-4">{t("dtfReadyBody")}</p>}
