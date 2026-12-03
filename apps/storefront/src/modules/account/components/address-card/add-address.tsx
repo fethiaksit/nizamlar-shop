@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText, useTranslation } from "@lib/i18n/client"
+
 import { Plus } from "@medusajs/icons"
 import { Button, Heading } from "@modules/common/components/ui"
 import { useActionState, useEffect, useState } from "react"
@@ -18,6 +20,7 @@ const AddAddress = ({
   region: HttpTypes.StoreRegion
   addresses: HttpTypes.StoreCustomerAddress[]
 }) => {
+  const { t } = useTranslation()
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
@@ -51,27 +54,31 @@ const AddAddress = ({
         onClick={open}
         data-testid="add-address-button"
       >
-        <span className="text-base-semi">New address</span>
+        <span className="text-base-semi">
+          <TranslatedText text="New address" />
+        </span>
         <Plus />
       </button>
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
         <Modal.Title>
-          <Heading className="mb-2">Add address</Heading>
+          <Heading className="mb-2">
+            <TranslatedText text="Add address" />
+          </Heading>
         </Modal.Title>
         <form action={formAction}>
           <Modal.Body>
             <div className="flex flex-col gap-y-2">
               <div className="grid grid-cols-2 gap-x-2">
                 <Input
-                  label="First name"
+                  label={t("First name")}
                   name="first_name"
                   required
                   autoComplete="given-name"
                   data-testid="first-name-input"
                 />
                 <Input
-                  label="Last name"
+                  label={t("Last name")}
                   name="last_name"
                   required
                   autoComplete="family-name"
@@ -79,34 +86,34 @@ const AddAddress = ({
                 />
               </div>
               <Input
-                label="Company"
+                label={t("Company")}
                 name="company"
                 autoComplete="organization"
                 data-testid="company-input"
               />
               <Input
-                label="Address"
+                label={t("Address")}
                 name="address_1"
                 required
                 autoComplete="address-line1"
                 data-testid="address-1-input"
               />
               <Input
-                label="Apartment, suite, etc."
+                label={t("Apartment, suite, etc.")}
                 name="address_2"
                 autoComplete="address-line2"
                 data-testid="address-2-input"
               />
               <div className="grid grid-cols-[144px_1fr] gap-x-2">
                 <Input
-                  label="Postal code"
+                  label={t("Postal code")}
                   name="postal_code"
                   required
                   autoComplete="postal-code"
                   data-testid="postal-code-input"
                 />
                 <Input
-                  label="City"
+                  label={t("City")}
                   name="city"
                   required
                   autoComplete="locality"
@@ -114,7 +121,7 @@ const AddAddress = ({
                 />
               </div>
               <Input
-                label="Province / State"
+                label={t("Province / State")}
                 name="province"
                 autoComplete="address-level1"
                 data-testid="state-input"
@@ -127,7 +134,7 @@ const AddAddress = ({
                 data-testid="country-select"
               />
               <Input
-                label="Phone"
+                label={t("Phone")}
                 name="phone"
                 autoComplete="phone"
                 data-testid="phone-input"
@@ -151,9 +158,11 @@ const AddAddress = ({
                 className="h-10"
                 data-testid="cancel-button"
               >
-                Cancel
+                <TranslatedText text="Cancel" />
               </Button>
-              <SubmitButton data-testid="save-button">Save</SubmitButton>
+              <SubmitButton data-testid="save-button">
+                <TranslatedText text="Save" />
+              </SubmitButton>
             </div>
           </Modal.Footer>
         </form>

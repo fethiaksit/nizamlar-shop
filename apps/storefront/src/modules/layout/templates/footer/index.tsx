@@ -1,122 +1,51 @@
+import { getTranslation } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
+import { getSiteContent } from "@lib/data/site-content"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { buildStorefrontNavigation } from "@modules/dtf-first/managed-navigation"
+import FooterColumnsClient from "./footer-columns-client"
 
 export default async function Footer({
   countryCode,
 }: {
   countryCode?: string
 } = {}) {
-  const isUs = (countryCode || "").toLowerCase() === "us"
-  const categories = await listCategories({
-    fields: "id,name,handle,parent_category_id",
-  }).catch(() => [])
-  if (isUs) {
-    return (
-      <footer className="brand-footer">
-        <div className="content-container brand-footer-grid">
-          <div>
-            <LocalizedClientLink href="/" className="brand-footer-logo">
-              NIZAMLAR DTF USA<span>DIRECT-TO-FILM TRANSFER STUDIO</span>
-            </LocalizedClientLink>
-            <p>
-              DTF transfer only. Garment not included. Crafted in Türkiye &amp;
-              express shipped across all 50 US states.
-            </p>
-          </div>
-          <div>
-            <h3>DTF Transfers</h3>
-            <LocalizedClientLink href="/store">
-              Ready to Press Transfers
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/gang-sheet-builder">
-              22&quot; Gang Sheet Builder
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/how-to-apply">
-              How to Apply DTF Film
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/faq">
-              US DTF FAQ
-            </LocalizedClientLink>
-          </div>
-          <div>
-            <h3>US Customer Care</h3>
-            {[
-              ["/order-tracking", "Track DTF Order"],
-              ["/shipping", "US Shipping & Customs"],
-              ["/returns", "Return & Reprint Policy"],
-              ["/contact", "Contact Support"],
-            ].map(([href, label]) => (
-              <LocalizedClientLink key={href} href={href}>
-                {label}
-              </LocalizedClientLink>
-            ))}
-          </div>
-          <div>
-            <h3>Legal</h3>
-            <LocalizedClientLink href="/terms">
-              Terms of Sale
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/privacy">
-              Privacy Policy
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/account">
-              My Account
-            </LocalizedClientLink>
-          </div>
-        </div>
-        <div className="content-container brand-footer-bottom">
-          <span>© {new Date().getFullYear()} Nizamlar DTF Transfers (USD)</span>
-          <span>DTF transfer only. Garment not included.</span>
-        </div>
-      </footer>
-    )
-  }
+  const { locale } = await getTranslation(countryCode)
+  const [categories, siteContent] = await Promise.all([
+    listCategories({
+      fields: "id,name,handle,parent_category_id,+metadata",
+    }).catch(() => []),
+    getSiteContent(),
+  ])
+
+  const navigationModel = buildStorefrontNavigation({
+    locale,
+    countryCode,
+    siteSettings: siteContent.settings,
+    categories,
+  })
+
   return (
-    <footer className="brand-footer">
+    <footer className="brand-footer" data-testid="brand-footer">
       <div className="content-container brand-footer-grid">
-        <div>
-          <LocalizedClientLink href="/" className="brand-footer-logo">
-            NİZAMLAR BASKI<span>TEXTILE & PRINT STUDIO</span>
+        <div className="brand-footer-brand">
+          <LocalizedClientLink
+            href="/"
+            className="brand-footer-logo"
+            data-testid="footer-brand-logo"
+          >
+            {navigationModel.footerBrand.name}
+            <span>{navigationModel.footerBrand.subtitle}</span>
           </LocalizedClientLink>
-          <p>İyi kumaş. Özenli baskı. Size ait bir iz.</p>
+          <p>{navigationModel.footerBrand.description}</p>
         </div>
-        <div>
-          <h3>Koleksiyon</h3>
-          <LocalizedClientLink href="/store">Tüm ürünler</LocalizedClientLink>
-          {categories
-            .filter((c) => !c.parent_category_id)
-            .slice(0, 4)
-            .map((c) => (
-              <LocalizedClientLink key={c.id} href={`/categories/${c.handle}`}>
-                {c.name}
-              </LocalizedClientLink>
-            ))}
-        </div>
-        <div>
-          <h3>Müşteri Hizmetleri</h3>
-          {[
-            ["/shipping", "Teslimat"],
-            ["/returns", "İade koşulları"],
-            ["/contact", "İletişim"],
-            ["/account", "Hesabım"],
-          ].map(([href, label]) => (
-            <LocalizedClientLink key={href} href={href}>
-              {label}
-            </LocalizedClientLink>
-          ))}
-        </div>
-        <div>
-          <h3>Bilgi</h3>
-          <LocalizedClientLink href="/terms">
-            Satış koşulları
-          </LocalizedClientLink>
-          <LocalizedClientLink href="/privacy">Gizlilik</LocalizedClientLink>
-          <LocalizedClientLink href="/search">Ürün ara</LocalizedClientLink>
-        </div>
+
+        <FooterColumnsClient columns={navigationModel.footerColumns} />
       </div>
+
       <div className="content-container brand-footer-bottom">
-        <span>© {new Date().getFullYear()} Nizamlar Baskı</span>
-        <span>Fikrinizi birlikte üretelim.</span>
+        <span>{navigationModel.footerBrand.bottomCopyright}</span>
+        <span>{navigationModel.footerBrand.bottomNote}</span>
       </div>
     </footer>
   )

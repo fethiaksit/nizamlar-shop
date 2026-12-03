@@ -1,3 +1,4 @@
+import { getTranslation } from "@lib/i18n/server"
 import { Metadata } from "next"
 
 import { getStorePolicies } from "@lib/data/store-policies"
@@ -7,61 +8,54 @@ import {
   ShippingSummary,
 } from "@modules/policies/templates"
 
-export const dynamic = "force-static"
+export const dynamic = "force-dynamic"
 export const revalidate = 60
 
-export const metadata: Metadata = {
-  title: "Shipping information",
-  description: "Shipping rates and delivery times.",
+export async function generateMetadata(props: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await props.params
+  const { t } = await getTranslation(countryCode)
+  return {
+    title: `${t("shipping")} | Nizamlar Baskı`,
+    description: t("shippingRates"),
+  }
 }
 
 export default async function ShippingPage(props: {
   params: Promise<{ countryCode: string }>
 }) {
   const { countryCode } = await props.params
+  const { locale, t } = await getTranslation(countryCode)
   const isUs = countryCode.toLowerCase() === "us"
   const { current, currencyCode } = await getStorePolicies(countryCode)
 
   return (
-    <PolicyPage
-      title={isUs ? "US Air Express Shipping & Customs Information" : "Shipping information"}
-    >
+    <PolicyPage title={isUs ? t("shippingTitleUs") : t("shippingTitle")}>
       {isUs && (
         <div
           data-testid="us-shipping-policy-disclosure"
           className="mb-6 rounded-xl border border-brand-gold/60 bg-brand-cream-light p-5 text-sm text-brand-anthracite space-y-2"
         >
-          <p className="font-bold">
-            Direct-to-Film (DTF) Transfer Film Only — Garment Not Included.
-          </p>
-          <p>
-            All transfers and 22&quot; gang sheets manufacture at Nizamlar Printing
-            in Türkiye and ship in moisture-sealed protective tubes or flat
-            mailers via tracked international air express (UPS / DHL / FedEx) to
-            all 50 US states, Washington D.C., and Puerto Rico.
-          </p>
-          <p>
-            <strong>Customs, Tariffs &amp; Import Duties:</strong> Prices are
-            listed in USD. Shipments clear US Customs and Border Protection
-            (CBP); any applicable US import duties, customs clearance charges,
-            or state use taxes required under current US trade regulations are
-            disclosed at checkout or collected by the courier upon import.
-          </p>
+          <p className="font-bold">{t("contentDisclaimer")}</p>
+          <p>{t("shippingUsIntro")}</p>
+          <p>{t("shippingCustoms")}</p>
         </div>
       )}
       {current ? (
         <>
           <p>
-            Orders to {countryCode.toUpperCase()} ship with the following rates
-            and delivery times.
+            {countryCode.toUpperCase()} · {t("shippingRates")}
           </p>
-          <ShippingSummary policies={current} currencyCode={currencyCode} />
-          <p className="text-ui-fg-subtle">
-            Available shipping methods and final costs are shown at checkout.
-          </p>
+          <ShippingSummary
+            policies={current}
+            currencyCode={currencyCode}
+            locale={locale}
+          />
+          <p className="text-ui-fg-subtle">{t("shippingFinal")}</p>
         </>
       ) : (
-        <PoliciesUnavailable />
+        <PoliciesUnavailable locale={locale} />
       )}
     </PolicyPage>
   )

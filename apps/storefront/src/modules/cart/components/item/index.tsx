@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
 import { Table, Text, clx } from "@modules/common/components/ui"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -44,7 +46,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const maxQuantity = item.variant?.manage_inventory ? 10 : maxQtyFromInventory
 
   // Özel Baskı ve DTF Transfer Metadata Tespiti
-  const meta = (item.metadata || {})
+  const meta = item.metadata || {}
   const isCustomPrint = !!meta.design_id || meta.print_mode === "custom"
   const isDtfTransfer =
     meta.dtf_transfer === true ||
@@ -82,11 +84,17 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           {isCustomPrint && (
             <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded bg-brand-anthracite border border-brand-gold/50 text-brand-cream-light text-[11px] font-semibold w-fit">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
-              <span>Özel Baskılı Sipariş</span>
+              <span>
+                <TranslatedText text="Özel Baskılı Sipariş" />
+              </span>
               {typeof meta.surfaces === "string" && meta.surfaces && (
-                <span className="text-[10px] text-brand-gold-hover">· {meta.surfaces}</span>
+                <span className="text-[10px] text-brand-gold-hover">
+                  · {meta.surfaces}
+                </span>
               )}
-              <span className="text-[9px] text-[#DED9CF] font-mono">({typeof meta.design_id === "string" ? meta.design_id : ""})</span>
+              <span className="text-[9px] text-[#DED9CF] font-mono">
+                ({typeof meta.design_id === "string" ? meta.design_id : ""})
+              </span>
             </div>
           )}
 
@@ -96,7 +104,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               data-testid="cart-dtf-disclaimer"
               className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded bg-brand-cream border border-brand-gold/60 text-brand-anthracite text-[11px] font-bold w-fit"
             >
-              <span>DTF transfer only. Garment not included.</span>
+              <span>
+                <TranslatedText text="DTF transfer only. Garment not included." />
+              </span>
               {typeof meta.width_in === "number" &&
                 typeof meta.height_in === "number" && (
                   <span className="font-mono text-brand-brown-dark">
@@ -107,7 +117,10 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           )}
 
           {!isDtfTransfer && (
-            <LineItemOptions variant={item.variant} data-testid="product-variant" />
+            <LineItemOptions
+              variant={item.variant}
+              data-testid="product-variant"
+            />
           )}
         </div>
       </Table.Cell>
@@ -132,7 +145,6 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
                   </option>
                 )
               )}
-
             </CartItemSelect>
             {updating && <Spinner />}
           </div>

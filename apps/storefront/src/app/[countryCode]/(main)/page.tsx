@@ -1,356 +1,83 @@
-import { Metadata } from "next"
-
-import { isTshirt } from "@lib/3d/product"
-import FeaturedProducts from "@modules/home/components/featured-products"
-import CinematicHero from "@modules/cinematic-hero"
-import NizamlarClothesRackSection from "@modules/clothes-rack"
-import Tshirt3dExperience from "@modules/tshirt3d-experience"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import ProductPreview from "@modules/products/components/product-preview"
-import { listCollections } from "@lib/data/collections"
-import { listProducts } from "@lib/data/products"
 import { getSiteContent } from "@lib/data/site-content"
-import { getRegion, listRegions } from "@lib/data/regions"
-import { toJsonLd } from "@lib/util/product-structured-data"
-import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@lib/util/site"
-import { buildRegionsReturnPolicies } from "@lib/util/store-policies"
+import { listProducts } from "@lib/data/products"
+import type { Metadata } from "next"
+import { getTranslation } from "@lib/i18n/server"
+import { fetchDtfCatalog } from "@lib/data/dtf"
+import Link from "@modules/common/components/localized-client-link"
+import TransferFilm from "@modules/dtf-first/film"
+import HomeBrandExperience from "@modules/clothes-rack/home-brand-experience"
 
-export const dynamic = "force-static"
-export const revalidate = 60
+export const dynamic = "force-dynamic"
 
-export async function generateMetadata(props: {
-  params: Promise<{ countryCode: string }>
-}): Promise<Metadata> {
-  const { countryCode } = await props.params
-  const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
-
-  return {
-    title: "Nizamlar Baskı — Premium Tekstil ve Kişiye Özel Baskı Çözümleri",
-    description:
-      "DTF ve serigrafi baskı teknolojisiyle yüksek kaliteli oversize tişört, sweatshirt ve kurumsal tekstil ürünleri. Kendi tasarımınızı 3D stüdyoda anında oluşturun.",
-    alternates: {
-      canonical: `${origin}/${countryCode}`,
-      languages: {
-        ...Object.fromEntries(
-          listCountryCodes(regions).map((code) => [
-            `en-${code.toUpperCase()}`,
-            `${origin}/${code}`,
-          ]),
-        ),
-        "x-default": origin,
-      },
-    },
-  }
+export async function generateMetadata({ params }: { params: Promise<{ countryCode: string }> }): Promise<Metadata> {
+  const { countryCode } = await params
+  const { t } = await getTranslation(countryCode)
+  return { title: `${t("dtfHeading")} | Nizamlar DTF`, description: t("dtfDescription") }
 }
 
-export default async function Home(props: {
-  params: Promise<{ countryCode: string }>
-}) {
-  const params = await props.params
-  const { countryCode } = params
-
-  const region = await getRegion(countryCode)
-
-  const [{ collections }, productResult, siteContent] = await Promise.all([
-    listCollections({
-      fields: "id, handle, title",
-    }),
-    listProducts({
-      countryCode,
-      queryParams: { limit: 24 },
-    }).catch(() => ({ response: { products: [], count: 0 } })),
-    getSiteContent().catch(() => ({
-      settings: null,
-      slides: [],
-      sections: [],
-      rackItems: [],
-      customizer: null,
-    })),
+export default async function Home({ params }: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await params
+  const { t } = await getTranslation(countryCode)
+  const [catalog, siteContent, productResult] = await Promise.all([
+    fetchDtfCatalog(countryCode), getSiteContent().catch(() => null),
+    listProducts({ countryCode, queryParams: { limit: 100 } }).catch(() => ({ response: { products: [] } })),
   ])
-
-  if (!collections || !region) {
-    return null
-  }
-
-  const products = productResult?.response?.products || []
-  const primaryTshirtHandle =
-    products.find((p) => p.handle === "premium-oversize-penye-t-shirt")
-      ?.handle ||
-    products.find(
-      (p) =>
-        isTshirt(p) &&
-        (p.options?.some((o) => /^renk$/i.test(o.title)) ||
-          /premium-oversize/i.test(p.handle || "")),
-    )?.handle ||
-    products.find(isTshirt)?.handle ||
-    undefined
-
-  const studioHref = primaryTshirtHandle
-    ? `/products/${primaryTshirtHandle}?studio=1`
-    : "/store"
-
-  const popularProducts = [...products]
-    .sort((a, b) => {
-      const rankA =
-        a.options?.some((o) => /^renk$/i.test(o.title)) ||
-        /premium-oversize|nizamlar-|ozel-baskili/i.test(a.handle || "")
-          ? 0
-          : 1
-      const rankB =
-        b.options?.some((o) => /^renk$/i.test(o.title)) ||
-        /premium-oversize|nizamlar-|ozel-baskili/i.test(b.handle || "")
-          ? 0
-          : 1
-      return rankA - rankB
-    })
-    .slice(0, 6)
-
-  const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
-  const homeUrl = `${origin}/${countryCode}`
-  const returnPolicies = buildRegionsReturnPolicies(regions)
-  const structuredData = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      name: STORE_NAME,
-      url: origin,
-      ...(returnPolicies.length
-        ? { hasMerchantReturnPolicy: returnPolicies }
-        : {}),
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: STORE_NAME,
-      url: homeUrl,
-      potentialAction: {
-        "@type": "SearchAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${homeUrl}/search?q={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
-    },
-  ]
-
+  const banner = siteContent?.sections.find((section) => section.name === "dtf-first-hero" && section.is_active)
+  const managedHero = siteContent?.slides.find((slide) => slide.is_active && slide.is_published && (slide.cta_href.startsWith("/gang-sheet-builder") || slide.cta_href.startsWith("/dtf")))
+  const bannerImage = typeof banner?.config?.image_url === "string" ? banner.config.image_url : managedHero?.image_url || null
+  const transfers = productResult.response.products.filter((product) => product.metadata?.dtf_product_type === "ready_to_press" || product.metadata?.dtf_product_type === "dtf_bundle").slice(0, 6)
+  // Until regional tariffs exist, USD must never be presented as Turkish pricing.
+  const pricing = catalog?.pricingRule
+  const options = [
+    { title: "gangSheetBuilder", body: "dtfGangBody", href: "/gang-sheet-builder", mark: "01" },
+    { title: "dtfMeter", body: "dtfMeterBody", href: "/dtf/upload", mark: "02" },
+    { title: "dtfReady", body: "dtfReadyBody", href: "/dtf/ready-transfers", mark: "03" },
+    { title: "dtfWholesale", body: "dtfWholesaleBody", href: "/dtf/wholesale", mark: "04" },
+  ] as const
   return (
-    <div className="bg-brand-cream-light text-brand-anthracite">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
-      />
-
-      {/* 1. Kurumsal 3 Sahneli Hero Slider (Medusa Admin'den Dinamik Yönetilebilir) */}
-      <CinematicHero
-        designHandle={primaryTshirtHandle}
-        initialSlides={siteContent?.slides}
-      />
-
-      {/* 2. Dimaac 3D Clothes Rack Ürün Vitrini (Medusa Admin'den Dinamik Yönetilebilir) */}
-      <NizamlarClothesRackSection
-        products={products}
-        initialRackItems={siteContent?.rackItems}
-      />
-
-      {/* 3. Yeni TSHIRT3D Experience (Dimaac Clothes Rack'in hemen altında) */}
-      <Tshirt3dExperience
-        products={products}
-        region={region}
-        countryCode={countryCode}
-      />
-
-      {/* 4. Popüler Ürünler */}
-      <section
-        id="popular-products"
-        data-testid="popular-products-section"
-        className="py-20 bg-brand-cream-light border-b border-brand-stone"
-      >
-        <div className="content-container">
-          <div className="flex flex-col small:flex-row small:items-end justify-between gap-4 mb-12">
-            <div>
-              <p className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-brand-brown mb-2">
-                <span className="w-4 h-0.5 bg-brand-gold inline-block" />
-                <span>02 / SEÇKİN KATALOG</span>
-              </p>
-              <h2 className="text-3xl small:text-4xl font-extrabold tracking-tight text-brand-anthracite">
-                Popüler Ürünler
-              </h2>
-              <p className="text-sm text-brand-brown-dark mt-2 max-w-xl">
-                Yüksek gramajlı %100 pamuk penye tişörtler, kapüşonlu
-                sweatshirtler ve özel baskıya uygun tekstil ürünleri.
-              </p>
+    <main data-testid="dtf-first-home" className="bg-[#FAF9F6] text-[#222325]">
+      <section className="bg-[#222325] text-[#FAF9F6]">
+        <div className="content-container grid lg:grid-cols-2 gap-8 items-center py-12 sm:py-16">
+          <div>
+            <p className="text-[#B29460] text-xs font-bold tracking-[.25em] mb-5">NIZAMLAR / DTF TRANSFER</p>
+            <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] max-w-xl">{t("dtfHeading")}</h1>
+            <p className="text-white/70 mt-6 max-w-lg leading-relaxed">{t("dtfDescription")}</p>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link href="/gang-sheet-builder" data-testid="dtf-hero-create" className="rounded-md bg-[#B29460] px-5 py-3 text-[#222325] font-bold text-sm">{t("dtfCreate")} →</Link>
+              <Link href="/dtf/upload" data-testid="dtf-hero-upload" className="rounded-md border border-white/30 px-5 py-3 font-semibold text-sm">{t("dtfUpload")}</Link>
             </div>
-            <LocalizedClientLink
-              href="/store"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider px-5 py-3.5 rounded-md bg-brand-anthracite text-brand-white hover:bg-brand-brown transition-colors w-fit"
-            >
-              <span>Tüm Ürünleri Gör</span>
-              <span aria-hidden="true">→</span>
-            </LocalizedClientLink>
+            <p className="text-xs text-white/60 mt-6">{t("transferOnly")}</p>
           </div>
-
-          {popularProducts.length > 0 && (
-            <ul className="grid grid-cols-2 small:grid-cols-3 gap-x-6 gap-y-12 mb-12">
-              {popularProducts.map((product) => (
-                <li key={product.id}>
-                  <ProductPreview product={product} region={region} isFeatured />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {collections.length > 0 && (
-            <ul className="flex flex-col gap-x-6">
-              <FeaturedProducts collections={collections} region={region} />
-            </ul>
-          )}
+          <figure className="min-w-0">{bannerImage ? <img src={bannerImage} alt={managedHero?.image_alt || banner?.title || t("dtfPrint")} className="w-full h-80 object-contain" /> : <TransferFilm />}<figcaption className="text-center text-[10px] text-white/50 mt-2">{bannerImage ? banner?.subtitle || managedHero?.image_alt : t("dtfVisualCaption")}</figcaption></figure>
         </div>
       </section>
-
-      {/* 5. Baskı Hizmetleri */}
-      <section
-        id="print-services"
-        data-testid="print-services-section"
-        className="py-20 bg-brand-cream-light border-b border-brand-stone"
-      >
-        <div className="content-container">
-          <div className="max-w-2xl mb-12">
-            <p className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-brand-brown mb-2">
-              <span className="w-4 h-0.5 bg-brand-gold inline-block" />
-              <span>03 / ÜRETİM TEKNOLOJİLERİ</span>
-            </p>
-            <h2 className="text-3xl small:text-4xl font-extrabold tracking-tight text-brand-anthracite">
-              Profesyonel Baskı Hizmetleri
-            </h2>
-            <p className="text-sm text-brand-brown-dark mt-2 leading-relaxed">
-              Her tasarıma ve sipariş adedine uygun endüstriyel baskı
-              teknikleriyle yıkamaya dayanıklı, canlı ve net sonuçlar.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 small:grid-cols-3 gap-6">
-            {[
-              {
-                tag: "EN ÇOK TERCİH EDİLEN",
-                badgeClass: "bg-brand-anthracite text-brand-gold-hover border border-brand-gold/40",
-                title: "DTF Dijital Baskı",
-                desc: "Fotoğraf kalitesinde çok renkli tasarımlar ve degrade geçişler için 300 DPI çözünürlükte esnek, çatlama yapmayan transfer teknolojisi.",
-                specs: "1 Adetten Başlayan Sipariş · Canlı Renk Gamı",
-              },
-              {
-                tag: "YÜKSEK ADET & KURUMSAL",
-                badgeClass: "bg-brand-brown text-brand-cream-light border border-brand-brown-dark",
-                title: "Serigrafi Baskı",
-                desc: "Kumaş liflerine işleyen su bazlı ve plastisol boyalarla yüksek adetli koleksiyon ve etkinlik ürünlerinde maksimum dayanıklılık.",
-                specs: "Pantone Renk Eşleşmesi · Nefes Alan Doku",
-              },
-              {
-                tag: "PREMİUM MARKALAMA",
-                badgeClass: "bg-brand-brown-dark text-brand-gold-hover border border-brand-gold/40",
-                title: "Özel Kalıp & Etiketleme",
-                desc: "240 GSM %100 pamuk penye kumaş, ense baskı ve kurumsal paketleme seçenekleriyle markanıza özel tekstil üretimi.",
-                specs: "240 GSM Penye Pamuk · Çift İğne Dikiş",
-              },
-            ].map((service) => (
-              <div
-                key={service.title}
-                className="flex flex-col justify-between p-8 rounded-2xl bg-brand-white border border-brand-stone shadow-sm hover:border-brand-brown transition-colors"
-              >
-                <div>
-                  <span
-                    className={`inline-block text-[11px] font-bold tracking-wider uppercase px-3.5 py-1 rounded-full mb-5 ${service.badgeClass}`}
-                  >
-                    {service.tag}
-                  </span>
-                  <h3 className="text-xl font-bold text-brand-anthracite mb-3">
-                    {service.title}
-                  </h3>
-                  <p className="text-sm text-brand-brown-dark leading-relaxed">
-                    {service.desc}
-                  </p>
-                </div>
-                <p className="text-xs font-bold text-brand-brown pt-6 mt-6 border-t border-brand-stone">
-                  {service.specs}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section data-testid="dtf-sales-options" className="content-container py-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label={t("dtfPrint")}>
+        {options.map((option) => <article key={option.mark} className="border border-[#B29460]/30 rounded-lg p-5 flex flex-col">
+          <div className="flex items-center justify-between text-[#B29460] text-xs font-bold"><span>{option.mark} / DTF</span><span aria-hidden="true">↗</span></div>
+          <TransferFilm compact />
+          <h2 className="text-xl font-bold mt-4">{t(option.title)}</h2><p className="text-sm text-[#49372E] mt-3 flex-1">{t(option.body)}</p>
+          <Link href={option.href} className="font-bold text-sm mt-5 underline underline-offset-4">{t("dtfOrder")} →</Link>
+        </article>)}
       </section>
-
-      {/* 6. Toplu Üretim / Kurumsal Sipariş */}
-      <section
-        id="bulk-production"
-        data-testid="bulk-production-section"
-        className="py-20 bg-[linear-gradient(135deg,#F8F6F0_0%,#E8E2D4_100%)]"
-      >
-        <div className="content-container">
-          <div className="grid grid-cols-1 small:grid-cols-12 gap-10 items-center">
-            <div className="small:col-span-6">
-              <p className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-brand-brown mb-2">
-                <span className="w-4 h-0.5 bg-brand-gold inline-block" />
-                <span>04 / KURUMSAL ÇÖZÜMLER & TOPLU SİPARİŞ</span>
-              </p>
-              <h2 className="text-3xl small:text-4xl font-extrabold tracking-tight text-brand-anthracite">
-                Adet Arttıkça Büyüyen{" "}
-                <span className="text-brand-brown">Otomatik İskonto</span>
-              </h2>
-              <p className="text-sm text-brand-brown-dark mt-3 leading-relaxed">
-                Şirket etkinlikleri, ekip kıyafetleri, üniversite kulüpleri ve
-                kendi giyim markasını kuranlar için şeffaf kademeli fiyatlandırma.
-                3D stüdyoda adedi girdiğiniz anda indiriminiz otomatik
-                hesaplanır.
-              </p>
-
-              <div className="flex flex-wrap gap-4 mt-8">
-                <LocalizedClientLink
-                  href={studioHref}
-                  className="inline-flex items-center gap-3 px-6 py-3.5 rounded-md bg-brand-anthracite hover:bg-brand-brown text-brand-white text-xs font-bold uppercase tracking-wider transition-colors"
-                >
-                  <span>Toplu Fiyat Hesapla</span>
-                  <span aria-hidden="true">↗</span>
-                </LocalizedClientLink>
-                <LocalizedClientLink
-                  href="/contact"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-md bg-brand-white border border-brand-brown text-brand-anthracite hover:bg-brand-brown hover:text-brand-white text-xs font-bold uppercase tracking-wider transition-colors"
-                >
-                  <span>Kurumsal İletişim</span>
-                  <span aria-hidden="true">→</span>
-                </LocalizedClientLink>
-              </div>
-            </div>
-
-            <div className="small:col-span-6">
-              <div className="grid grid-cols-2 small:grid-cols-3 gap-4">
-                {[
-                  ["5+ Adet", "%5 Baskı İndirimi", "Küçük Ekip"],
-                  ["10+ Adet", "%10 Baskı İndirimi", "Etkinlik & Kulüp"],
-                  ["20+ Adet", "%15 Baskı İndirimi", "Kurumsal Paket"],
-                  ["50+ Adet", "%20 Baskı İndirimi", "Marka Koleksiyonu"],
-                  ["100+ Adet", "%25 Baskı İndirimi", "Seri Üretim"],
-                  ["250+ Adet", "%30 Baskı İndirimi", "Toptan Üretim"],
-                ].map(([qty, discount, label]) => (
-                  <div
-                    key={qty}
-                    className="p-5 rounded-xl bg-brand-white border border-brand-stone shadow-sm"
-                  >
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-brown">
-                      {label}
-                    </span>
-                    <p className="text-xl font-extrabold text-brand-anthracite mt-1">
-                      {qty}
-                    </p>
-                    <p className="inline-block text-xs font-bold bg-brand-anthracite text-brand-gold-hover px-2.5 py-1 rounded mt-2">
-                      {discount}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+      <HomeBrandExperience countryCode={countryCode} />
+      <section className="content-container py-10 border-t border-[#B29460]/20">
+        <h2 className="text-2xl font-bold">{t("dtfReady")}</h2>
+        {transfers.length ? <div className="grid grid-cols-2 lg:grid-cols-3 gap-5 mt-6">{transfers.map((product) => <Link key={product.id} href={`/products/${product.handle}`} className="block border border-[#B29460]/20 rounded-lg p-4">{product.thumbnail && <img src={product.thumbnail} alt={product.title || ""} className="aspect-square w-full object-contain" />}<h3 className="font-bold mt-3">{product.title}</h3></Link>)}</div> : <p className="text-sm text-[#49372E] mt-4">{t("dtfReadyBody")}</p>}
+        <Link href="/dtf/ready-transfers" className="inline-block mt-5 text-sm font-bold underline">{t("dtfReady")} →</Link>
       </section>
-    </div>
+      <section className="content-container py-10 border-t border-[#B29460]/20">
+        <h2 className="text-2xl sm:text-3xl font-bold">{t("dtfOrders")}</h2>
+        <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-7">{(["dtfStep1", "dtfStep2", "dtfStep3", "dtfStep4"] as const).map((key, i) => <li key={key} className="flex gap-3 items-center"><span className="text-[#B29460] font-bold text-3xl">0{i + 1}</span><span className="text-sm font-semibold">{t(key)}</span></li>)}</ol>
+      </section>
+      <section className="content-container py-10 grid md:grid-cols-2 gap-8 border-t border-[#B29460]/20">
+        <div><h2 className="text-2xl font-bold">{t("dtfPriceTitle")}</h2>
+          {pricing ? <table className="w-full text-sm mt-5"><caption className="text-left text-[#49372E] mb-3">{countryCode === "tr" ? `${(pricing.gang_sheet_width_in * 2.54).toFixed(2)} cm` : `${pricing.gang_sheet_width_in} in`} / {pricing.currency_code}</caption><tbody>{pricing.currency_code === "TRY" ? (pricing.meter_tiers || []).map((tier) => <tr key={tier.min_meters} className="border-b border-[#B29460]/20"><th scope="row" className="py-3 text-left font-medium">{tier.min_meters}+ m</th><td className="text-right">{new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(tier.price_per_meter_cents / 100)} / m</td></tr>) : pricing.gang_sheet_lengths.map((tier) => <tr key={tier.length_in} className="border-b border-[#B29460]/20"><th scope="row" className="py-3 text-left font-medium">{tier.length_in} in</th><td className="text-right">{new Intl.NumberFormat("en-US", { style: "currency", currency: pricing.currency_code }).format(tier.price_cents / 100)}</td></tr>)}</tbody></table> : <p className="mt-4 text-sm text-[#49372E]">{t("dtfPricePending")}</p>}
+        </div>
+        <div className="bg-[#49372E] text-[#FAF9F6] rounded-lg p-7"><h2 className="text-2xl font-bold">{t("dtfWholesale")}</h2><p className="text-sm leading-relaxed mt-4 text-white/80">{t("dtfWholesaleBody")}</p><Link href="/dtf/wholesale" className="inline-block mt-6 text-[#B29460] font-bold">{t("dtfQuote")} →</Link></div>
+      </section>
+      <section className="content-container py-10 border-t border-[#B29460]/20"><h2 className="text-2xl font-bold">{t("dtfQuality")}</h2><p className="text-[#49372E] mt-4 max-w-3xl leading-relaxed">{t("dtfQualityBody")}</p><Link href="/how-to-apply" className="inline-block mt-5 font-bold underline">{t("howToApply")} →</Link></section>
+      <section className="content-container py-10 border-t border-[#B29460]/20"><h2 className="text-2xl font-bold mb-5">{t("faq")}</h2>{([1, 2, 3] as const).map((i) => <details key={i} className="border-b border-[#B29460]/20 py-4"><summary className="font-semibold cursor-pointer">{t(`dtfFaq${i}`)}</summary><p className="text-sm text-[#49372E] mt-3 max-w-3xl">{t(`dtfFaq${i}Body`)}</p></details>)}</section>
+      <section className="bg-[#eeeae2] mt-4"><div className="content-container py-10 flex flex-wrap gap-5 items-center justify-between"><div><h2 className="text-2xl font-bold">{t("dtfTextiles")}</h2><p className="text-sm text-[#49372E] mt-2">{t("dtfTextileBody")}</p></div><Link href="/textiles" data-testid="dtf-textiles-link" className="border border-[#49372E] rounded px-5 py-3 text-sm font-bold">{t("homeCollection")} →</Link></div></section>
+    </main>
   )
 }

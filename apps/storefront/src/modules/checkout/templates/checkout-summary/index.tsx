@@ -1,3 +1,4 @@
+import { TranslatedText } from "@lib/i18n/client"
 import { Heading } from "@modules/common/components/ui"
 
 import ItemsPreviewTemplate from "@modules/cart/templates/preview"
@@ -14,9 +15,7 @@ const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
         <Heading
           level="h2"
           className="flex flex-row text-3xl-regular items-baseline"
-        >
-          In your Cart
-        </Heading>
+        ><TranslatedText text="In your Cart" /></Heading>
         <Divider className="my-6" />
         <CartTotals totals={cart} />
         <ItemsPreviewTemplate cart={cart} />

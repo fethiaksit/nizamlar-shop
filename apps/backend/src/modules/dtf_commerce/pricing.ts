@@ -25,7 +25,7 @@ export interface QuantityDiscountTier {
 
 export interface DtfPricingRuleConfig {
   code: string
-  currency_code: "USD"
+  currency_code: "USD" | "TRY"
   rate_per_sq_inch_cents: number
   min_transfer_unit_cents: number
   min_order_cents: number
@@ -40,6 +40,7 @@ export interface DtfPricingRuleConfig {
   printer_rip_verified: boolean
   gang_sheet_lengths: GangSheetLengthTier[]
   quantity_tiers: QuantityDiscountTier[]
+  meter_tiers?: { min_meters: number; price_per_meter_cents: number }[]
 }
 
 export const DEFAULT_DTF_PRICING_RULE: DtfPricingRuleConfig = {
@@ -99,7 +100,7 @@ export interface DtfNormalizedDimensions {
 export interface DtfVerifiedQuote {
   ruleCode: string
   productType: DtfProductType
-  currencyCode: "USD"
+  currencyCode: "USD" | "TRY"
   garmentIncluded: false
   disclaimer: string
   dimensions: DtfNormalizedDimensions
@@ -242,6 +243,7 @@ export function calculateDtfTransferQuote(
 
   let baseUnitCents = 0
 
+  let meterPricing = false
   if (input.productType === "gang_sheet") {
     if (Math.abs(dimensions.widthIn - rule.gang_sheet_width_in) > 0.05) {
       throw new MedusaError(
@@ -252,7 +254,15 @@ export function calculateDtfTransferQuote(
     const exactTier = rule.gang_sheet_lengths.find(
       (t) => Math.abs(t.length_in - dimensions.heightIn) < 0.01
     )
-    if (exactTier) {
+    if (rule.currency_code === "TRY") {
+      const meters = dimensions.heightIn * 2.54 / 100
+      const tier = [...(rule.meter_tiers || [])].sort((a, b) => b.min_meters - a.min_meters).find((t) => meters * input.quantity + 0.0001 >= t.min_meters)
+      if (!tier || !Number.isSafeInteger(tier.price_per_meter_cents) || tier.price_per_meter_cents <= 0) {
+        throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "TRY meter pricing is not configured")
+      }
+      baseUnitCents = Math.max(rule.min_transfer_unit_cents, Math.round(meters * tier.price_per_meter_cents))
+      meterPricing = true
+    } else if (exactTier) {
       baseUnitCents = exactTier.price_cents
     } else {
       const linearRatePerInchCents = Math.max(
@@ -291,7 +301,7 @@ export function calculateDtfTransferQuote(
     baseUnitCents = Math.max(rule.min_transfer_unit_cents, areaCostCents)
   }
 
-  const discountPercent = resolveQuantityDiscountPct(
+  const discountPercent = meterPricing ? 0 : resolveQuantityDiscountPct(
     input.quantity,
     rule.quantity_tiers
   )
@@ -319,7 +329,7 @@ export function calculateDtfTransferQuote(
   return {
     ruleCode: rule.code,
     productType: input.productType,
-    currencyCode: "USD",
+    currencyCode: rule.currency_code,
     garmentIncluded: false,
     disclaimer: DTF_GARMENT_DISCLAIMER,
     dimensions,
@@ -332,8 +342,8 @@ export function calculateDtfTransferQuote(
     minimumOrderMet,
     minimumOrderShortfallCents,
     effectiveOrderTotalCents,
-    unitPriceFormatted: formatUsdCents(discountedUnitCents),
-    subtotalFormatted: formatUsdCents(subtotalCents),
+    unitPriceFormatted: rule.currency_code === "USD" ? formatUsdCents(discountedUnitCents) : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(discountedUnitCents / 100),
+    subtotalFormatted: rule.currency_code === "USD" ? formatUsdCents(subtotalCents) : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(subtotalCents / 100),
     printerRipVerified: rule.printer_rip_verified,
     isServerVerified: true,
   }

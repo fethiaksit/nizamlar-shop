@@ -1,4 +1,5 @@
-import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
+import { verifyDtfQuoteSignature, type DtfVerifiedQuote } from "../../../../modules/dtf_commerce/pricing"
+import type { MedusaResponse, MedusaStoreRequest, AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import type { CreateDtfDesignAssetBody } from "../../../dtf-validators"
 import { DTF_COMMERCE_MODULE } from "../../../../modules/dtf_commerce"
@@ -7,13 +8,13 @@ import { createDtfDesignAssetWorkflow } from "../../../../workflows/dtf/create-d
 import { seedDefaultDtfCatalogWorkflow } from "../../../../workflows/dtf/seed-default-dtf-catalog"
 
 export async function POST(
-  req: MedusaStoreRequest<CreateDtfDesignAssetBody>,
+  req: AuthenticatedMedusaRequest<CreateDtfDesignAssetBody>,
   res: MedusaResponse
 ) {
   await seedDefaultDtfCatalogWorkflow(req.scope).run({ input: {} })
 
   const { result } = await createDtfDesignAssetWorkflow(req.scope).run({
-    input: req.validatedBody,
+    input: { ...req.validatedBody, customerId: req.auth_context?.actor_id },
   })
 
   return res.status(201).json(result)
@@ -41,6 +42,10 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
     )
   }
 
+  if (!verifyDtfQuoteSignature(asset.verified_quote_json as unknown as DtfVerifiedQuote, String(req.headers["x-dtf-asset-token"] || ""), asset.id)) {
+    return res.status(403).json({ message: "Design access token is required" })
+  }
+  res.setHeader("Cache-Control", "private, no-store")
   return res.status(200).json({
     designAsset: {
       id: asset.id,

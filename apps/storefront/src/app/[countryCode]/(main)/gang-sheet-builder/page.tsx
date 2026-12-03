@@ -1,6 +1,6 @@
 import { Metadata } from "next"
 import { listProducts } from "@lib/data/products"
-import GangSheetBuilder from "@modules/gang-sheet-builder"
+import GangSheetBuilder from "@modules/dtf-first/lazy-studio"
 
 export const dynamic = "force-dynamic"
 
@@ -22,7 +22,7 @@ export default async function GangSheetBuilderPage(props: {
       queryParams: { limit: 10 },
     })
     const firstWithVariant = response.products.find(
-      (p) => (p.variants?.length || 0) > 0,
+      (p) => (p.metadata?.dtf_product_type === "gang_sheet" || p.handle === "dtf-gang-sheets") && (p.variants?.length || 0) > 0,
     )
     carrierVariantId = firstWithVariant?.variants?.[0]?.id
   } catch {

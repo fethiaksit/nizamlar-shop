@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
 import { ArrowRightOnRectangle } from "@medusajs/icons"
 import { clx } from "@modules/common/components/ui"
 import { useParams, usePathname } from "next/navigation"
@@ -35,13 +37,15 @@ const AccountNav = ({
           >
             <>
               <ChevronDown className="transform rotate-90" />
-              <span>Account</span>
+              <span>
+                <TranslatedText text="Account" />
+              </span>
             </>
           </LocalizedClientLink>
         ) : (
           <>
             <div className="text-xl-semi mb-4 px-8">
-              Hello {customer?.first_name}
+              <TranslatedText text="Hello" /> {customer?.first_name}
             </div>
             <div className="text-base-regular">
               <ul>
@@ -54,7 +58,9 @@ const AccountNav = ({
                     <>
                       <div className="flex items-center gap-x-2">
                         <User size={20} />
-                        <span>Profilim</span>
+                        <span>
+                          <TranslatedText text="Profilim" />
+                        </span>
                       </div>
                       <ChevronDown className="transform -rotate-90" />
                     </>
@@ -69,7 +75,9 @@ const AccountNav = ({
                     <>
                       <div className="flex items-center gap-x-2">
                         <MapPin size={20} />
-                        <span>Adreslerim</span>
+                        <span>
+                          <TranslatedText text="Adreslerim" />
+                        </span>
                       </div>
                       <ChevronDown className="transform -rotate-90" />
                     </>
@@ -83,7 +91,9 @@ const AccountNav = ({
                   >
                     <div className="flex items-center gap-x-2">
                       <Package size={20} />
-                      <span>Siparişlerim</span>
+                      <span>
+                        <TranslatedText text="Siparişlerim" />
+                      </span>
                     </div>
                     <ChevronDown className="transform -rotate-90" />
                   </LocalizedClientLink>
@@ -97,7 +107,9 @@ const AccountNav = ({
                   >
                     <div className="flex items-center gap-x-2">
                       <ArrowRightOnRectangle />
-                      <span>Çıkış Yap</span>
+                      <span>
+                        <TranslatedText text="Çıkış Yap" />
+                      </span>
                     </div>
                     <ChevronDown className="transform -rotate-90" />
                   </button>
@@ -110,7 +122,9 @@ const AccountNav = ({
       <div className="hidden small:block" data-testid="account-nav">
         <div>
           <div className="pb-4">
-            <h3 className="text-base-semi">Hesabım</h3>
+            <h3 className="text-base-semi">
+              <TranslatedText text="Hesabım" />
+            </h3>
           </div>
           <div className="text-base-regular">
             <ul className="flex mb-0 justify-start items-start flex-col gap-y-4">
@@ -120,7 +134,7 @@ const AccountNav = ({
                   route={route!}
                   data-testid="overview-link"
                 >
-                  Genel Bakış
+                  <TranslatedText text="Genel Bakış" />
                 </AccountNavLink>
               </li>
               <li>
@@ -129,7 +143,7 @@ const AccountNav = ({
                   route={route!}
                   data-testid="profile-link"
                 >
-                  Profilim
+                  <TranslatedText text="Profilim" />
                 </AccountNavLink>
               </li>
               <li>
@@ -138,7 +152,7 @@ const AccountNav = ({
                   route={route!}
                   data-testid="addresses-link"
                 >
-                  Adreslerim
+                  <TranslatedText text="Adreslerim" />
                 </AccountNavLink>
               </li>
               <li>
@@ -147,7 +161,7 @@ const AccountNav = ({
                   route={route!}
                   data-testid="orders-link"
                 >
-                  Siparişlerim
+                  <TranslatedText text="Siparişlerim" />
                 </AccountNavLink>
               </li>
               <li className="text-grey-700">
@@ -156,7 +170,7 @@ const AccountNav = ({
                   onClick={handleLogout}
                   data-testid="logout-button"
                 >
-                  Çıkış Yap
+                  <TranslatedText text="Çıkış Yap" />
                 </button>
               </li>
             </ul>

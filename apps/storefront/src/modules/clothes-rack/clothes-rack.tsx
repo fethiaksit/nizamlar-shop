@@ -51,6 +51,8 @@ export type ClothesRackProps = {
   hanger?: HangerFinish;
   /** Show the product name under the facing garment. Default true. */
   showCaption?: boolean;
+  /** Show the selection/detail call to action. Disable for decorative brand scenes. Default true. */
+  showSelectionAction?: boolean;
   /** Open a detail view when the facing garment is clicked (or Enter is pressed). Default true. */
   detail?: boolean;
   /** How much of the box height a garment takes, from 0.25 to 0.42. Default 0.4. */
@@ -143,6 +145,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Entry = {
   garment: Garment;
+  /** Back-print garments face their decorated panel toward the visitor. */
+  facingOffset: number;
   /** Facing amount: 0 turned away at rest, 1 facing you (a critically damped spring) */
   t: number;
   tVelocity: number;
@@ -195,6 +199,7 @@ export function ClothesRack({
   rail = "chrome",
   hanger = "wood",
   showCaption = true,
+  showSelectionAction = true,
   detail = true,
   size = 0.4,
   activeIndex: controlledActiveIndex,
@@ -677,7 +682,7 @@ export function ClothesRack({
         e.cloth.reset();
         e.garment.object.position.set(liftedX(e.x, 0.06 * e.t), 0, 0.06 * e.t);
         e.garment.object.rotation.set(0, 0, 0);
-        e.garment.turn.rotation.y = rest * (1 - e.t) - viewAngle(e.x);
+        e.garment.turn.rotation.y = rest * (1 - e.t) - viewAngle(e.x) + e.facingOffset;
         e.garment.turn.scale.setScalar(lerp(1, s.activeScale, e.t));
         e.garment.setCloth({ twist: e.cloth.twist, sway: e.cloth.sway, ripple: 0, time: 0 });
       }
@@ -738,7 +743,7 @@ export function ClothesRack({
         const drift = air * calm * 0.026 * (Math.sin(clock * 0.9 - i * 0.55) + 0.35 * Math.sin(clock * 1.53 - i * 0.8 + 1.1));
         const airTurn = air * calm * 18 * Math.sin(clock * 1.46 - i * 0.6 + 0.4);
         const airSlide = air * calm * 7 * Math.sin(clock * 1.23 - i * 0.45 + 2);
-        g.turn.rotation.y = rest * (1 - e.t) - viewAngle(e.x) + drift;
+        g.turn.rotation.y = rest * (1 - e.t) - viewAngle(e.x) + drift + e.facingOffset;
         g.turn.scale.setScalar(lerp(1, s.activeScale, e.t));
         // The cloth moves only when the garment does, then settles still: when the hanger swivels the lower cloth
         // lags, swings through once and settles, and when the garment is pushed along the rail its hem trails and
@@ -1219,7 +1224,7 @@ export function ClothesRack({
       for (let k = 0; k < 2 && nextToBuild < list.length; k++, nextToBuild++) {
         const garment = wardrobe.garment(list[nextToBuild]!, settings.current.hanger);
         scene.add(garment.object);
-        entries.push({ garment, t: 0, tVelocity: 0, tGoal: 0, open: 0, x: 0, xVelocity: 0, cloth: new ClothMotion(), lastTVelocity: 0, lastXVelocity: 0 });
+        entries.push({ garment, facingOffset: list[nextToBuild]?.imagePlacement?.side === "back" ? Math.PI : 0, t: 0, tVelocity: 0, tGoal: 0, open: 0, x: 0, xVelocity: 0, cloth: new ClothMotion(), lastTVelocity: 0, lastXVelocity: 0 });
       }
       if (nextToBuild < list.length) {
         buildRaf = requestAnimationFrame(buildSome);
@@ -1500,20 +1505,22 @@ export function ClothesRack({
         {status}
       </div>
 
-      <div
-        ref={pillRef}
-        className="pointer-events-none absolute top-0 left-1/2 z-[1]"
-        style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: "opacity 0.3s ease" }}
-        inert={open || unavailable}
-        aria-hidden={unavailable}
-        onPointerLeave={(event) => {
-          if (!canvasBoxRef.current?.contains(event.relatedTarget as Node | null)) engineRef.current?.releaseHover();
-        }}
-      >
-        <button type="button" onClick={onPill} className={`${pill} pointer-events-auto`}>
-          Ürünü İncele
-        </button>
-      </div>
+      {showSelectionAction ? (
+        <div
+          ref={pillRef}
+          className="pointer-events-none absolute top-0 left-1/2 z-[1]"
+          style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: "opacity 0.3s ease" }}
+          inert={open || unavailable}
+          aria-hidden={unavailable}
+          onPointerLeave={(event) => {
+            if (!canvasBoxRef.current?.contains(event.relatedTarget as Node | null)) engineRef.current?.releaseHover();
+          }}
+        >
+          <button type="button" onClick={onPill} className={`${pill} pointer-events-auto`}>
+            Ürünü İncele
+          </button>
+        </div>
+      ) : null}
 
       <div
         ref={dialogRef}
@@ -1588,9 +1595,11 @@ export function ClothesRack({
               {String(detailIndex + 1).padStart(2, "0")} / {String(names.length).padStart(2, "0")}
             </span>
             <h3 className="m-0 mb-1 text-[32px] leading-[1.1] font-normal tracking-[-0.02em] text-[var(--cr-ink)]">{shown?.name}</h3>
-            <button type="button" onClick={() => select(detailIndex)} className={pill}>
-              Ürünü İncele
-            </button>
+            {showSelectionAction ? (
+              <button type="button" onClick={() => select(detailIndex)} className={pill}>
+                Ürünü İncele
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

@@ -1,177 +1,61 @@
-import { Container, Heading, Text, Button, Badge } from "@medusajs/ui"
+import DealerApplications from "./dealer-applications"
+import { Container, Heading, Text, Button } from "@medusajs/ui"
 import { useEffect, useState } from "react"
 import { adminFetch } from "../../lib/client"
 
-interface PricingRuleRecord {
-  code: string
-  rate_per_sq_inch_cents: number
-  min_transfer_unit_cents: number
-  min_order_cents: number
-  gang_sheet_width_in: number
-  max_print_width_in: number
-  max_print_height_in: number
-  printer_rip_verified: boolean
-  gang_sheet_lengths_json?: {
-    tiers?: Array<{ length_in: number; price_cents: number; label?: string }>
-  }
-  quantity_tiers_json?: {
-    tiers?: Array<{ min_qty: number; discount_pct: number }>
+type RecordData = Record<string, unknown>
+function priceForm(row: RecordData): RecordData {
+  const lengths = row.gang_sheet_lengths_json as { tiers?: unknown[]; meter_tiers?: unknown[] } | unknown[] | undefined
+  return {
+    code: row.code,
+    audience: (row.gang_sheet_lengths_json as { audience?: string })?.audience || "retail",
+    country_code: row.currency_code === "TRY" ? "tr" : "us",
+    ...Object.fromEntries(["rate_per_sq_inch_cents", "min_transfer_unit_cents", "min_order_cents", "gang_sheet_width_in", "max_print_width_in", "max_print_height_in", "min_dimension_in", "min_margin_in", "min_gap_in", "target_dpi", "min_acceptable_dpi", "printer_rip_verified"].map((key) => [key, row[key]])),
+    gang_sheet_lengths: Array.isArray(lengths) ? lengths : lengths?.tiers || [],
+    meter_tiers: Array.isArray(lengths) ? [] : lengths?.meter_tiers || [],
+    quantity_tiers: row.quantity_tiers_json || [],
   }
 }
 
 const DtfConfigAdminPage = () => {
-  const [code, setCode] = useState("us_default_v1")
-  const [rateCents, setRateCents] = useState(6)
-  const [minUnitCents, setMinUnitCents] = useState(150)
-  const [minOrderCents, setMinOrderCents] = useState(1500)
-  const [rollWidthIn, setRollWidthIn] = useState(22)
-  const [ripVerified, setRipVerified] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [rules, setRules] = useState<RecordData[]>([])
+  const [products, setProducts] = useState<RecordData[]>([])
+  const [pricing, setPricing] = useState("")
+  const [product, setProduct] = useState("")
   const [message, setMessage] = useState("")
-
-  useEffect(() => {
-    void adminFetch<{ rules: PricingRuleRecord[] }>("/admin/dtf/pricing-rules").then(
-      (res) => {
-        const first = res.data?.rules?.[0]
-        if (!first) return
-        setCode(first.code)
-        setRateCents(Number(first.rate_per_sq_inch_cents))
-        setMinUnitCents(Number(first.min_transfer_unit_cents))
-        setMinOrderCents(Number(first.min_order_cents))
-        setRollWidthIn(Number(first.gang_sheet_width_in))
-        setRipVerified(Boolean(first.printer_rip_verified))
-      }
-    )
-  }, [])
-
-  const handleSave = async () => {
-    setSaving(true)
-    setMessage("")
-    const res = await adminFetch("/admin/dtf/pricing-rules", {
-      method: "POST",
-      body: JSON.stringify({
-        code,
-        rate_per_sq_inch_cents: rateCents,
-        min_transfer_unit_cents: minUnitCents,
-        min_order_cents: minOrderCents,
-        gang_sheet_width_in: rollWidthIn,
-        max_print_width_in: rollWidthIn,
-        max_print_height_in: 120,
-        printer_rip_verified: ripVerified,
-        gang_sheet_lengths: [
-          { length_in: 12, price_cents: 990, label: `${rollWidthIn}" x 12"` },
-          { length_in: 24, price_cents: 1790, label: `${rollWidthIn}" x 24"` },
-          { length_in: 36, price_cents: 2490, label: `${rollWidthIn}" x 36"` },
-          { length_in: 48, price_cents: 3190, label: `${rollWidthIn}" x 48"` },
-          { length_in: 60, price_cents: 3790, label: `${rollWidthIn}" x 60"` },
-          { length_in: 120, price_cents: 6990, label: `${rollWidthIn}" x 120"` },
-        ],
-        quantity_tiers: [
-          { min_qty: 5, discount_pct: 5 },
-          { min_qty: 10, discount_pct: 10 },
-          { min_qty: 25, discount_pct: 15 },
-          { min_qty: 50, discount_pct: 20 },
-          { min_qty: 100, discount_pct: 25 },
-          { min_qty: 250, discount_pct: 30 },
-        ],
-      }),
-    })
-    setSaving(false)
-    setMessage(
-      res.error
-        ? `Error: ${res.error}`
-        : "Saved US DTF roll dimensions & USD pricing rules."
-    )
+  const [busy, setBusy] = useState(false)
+  async function load() {
+    const [r, p] = await Promise.all([adminFetch<{ pricingRules: RecordData[] }>("/admin/dtf/pricing-rules"), adminFetch<{ products: RecordData[] }>("/admin/dtf/products")])
+    if (r.error || p.error) { setMessage(r.error || p.error || "Load failed"); return }
+    setRules(r.data?.pricingRules || []); setProducts(p.data?.products || [])
   }
-
-  return (
-    <div className="flex flex-col gap-y-6 max-w-4xl font-sans text-ui-fg-base">
-      <Container className="bg-[#222325] text-[#FFFFFF] p-8 rounded-2xl border border-[#49372E]">
-        <Badge className="bg-[#B29460] text-[#222325] font-black uppercase text-[11px] border-0 mb-2">
-          DTF ROLL &amp; USD PRICING RULES
-        </Badge>
-        <Heading level="h1" className="text-2xl font-black text-[#FFFFFF]">
-          Gang Sheet Roll Width &amp; US Pricing Configuration
-        </Heading>
-        <Text className="text-sm text-[#F3EFE7] mt-1">
-          Configure roll film width, USD square-inch pricing, minimum order floor, and RIP hardware verification status.
-        </Text>
-      </Container>
-
-      <Container className="p-6 flex flex-col gap-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>Gang Sheet Roll Width (inches)</span>
-            <input
-              type="number"
-              step="0.5"
-              value={rollWidthIn}
-              onChange={(e) => setRollWidthIn(Number(e.target.value) || 22)}
-              className="rounded border border-ui-border-base px-3 py-2 text-xs"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>Area Rate (USD cents per sq. in.)</span>
-            <input
-              type="number"
-              value={rateCents}
-              onChange={(e) => setRateCents(Number(e.target.value) || 6)}
-              className="rounded border border-ui-border-base px-3 py-2 text-xs"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>Min Single Transfer Price (USD cents)</span>
-            <input
-              type="number"
-              value={minUnitCents}
-              onChange={(e) => setMinUnitCents(Number(e.target.value) || 150)}
-              className="rounded border border-ui-border-base px-3 py-2 text-xs"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>Min US Order Floor (USD cents)</span>
-            <input
-              type="number"
-              value={minOrderCents}
-              onChange={(e) => setMinOrderCents(Number(e.target.value) || 1500)}
-              className="rounded border border-ui-border-base px-3 py-2 text-xs"
-            />
-          </label>
-        </div>
-
-        <label className="flex items-center gap-2 text-xs font-bold pt-2">
-          <input
-            type="checkbox"
-            checked={ripVerified}
-            onChange={(e) => setRipVerified(e.target.checked)}
-          />
-          <span>
-            Physical DTF Printer &amp; RIP Roll Width Verified by Production Operator
-          </span>
-        </label>
-
-        <div className="flex items-center justify-between pt-2">
-          <a
-            href="/app/dtf-production"
-            className="text-xs font-bold text-[#49372E] underline"
-          >
-            Back to DTF Production Queue
-          </a>
-          <Button
-            variant="primary"
-            disabled={saving}
-            onClick={() => void handleSave()}
-          >
-            {saving ? "Saving..." : "Save DTF Pricing Rule"}
-          </Button>
-        </div>
-
-        {message && (
-          <p className="text-xs font-semibold text-[#222325]">{message}</p>
-        )}
-      </Container>
-    </div>
-  )
+  useEffect(() => { void load() }, [])
+  async function save(endpoint: string, value: string) {
+    setBusy(true); setMessage("")
+    try {
+      const body = JSON.parse(value)
+      const result = await adminFetch(endpoint, { method: "POST", body: JSON.stringify(body) })
+      if (result.error) throw new Error(result.error)
+      setMessage("Saved. Regional prices are independent; existing rules and tiers are retained.")
+      await load()
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Invalid JSON") }
+    finally { setBusy(false) }
+  }
+  return <div className="flex flex-col gap-6 max-w-5xl">
+    <Container><Heading level="h1">DTF / Regional pricing &amp; catalogue</Heading><Text className="mt-2">All amounts are integer minor units: USD cents or TRY kuruş. TR uses independently configured meter tiers; no currency conversion. Roll width remains in inches internally and requires physical RIP verification.</Text><div className="flex gap-4 mt-4 text-sm underline"><a href="/app/dtf-production">Production queue</a><a href="/app/site-hero">Homepage banners</a><a href="/app/site-navigation">Navigation</a><a href="/app/products">Product photos &amp; categories</a></div></Container>
+    <Container><Heading level="h2">Regional tariffs &amp; production limits</Heading><Text className="my-3">Select a rule to edit its current values. The JSON editor retains every configured tier. A TRY tariff requires meter_tiers with min_meters and price_per_meter_cents. Changing a retail rule only deactivates rules in the same currency.</Text>
+      <select aria-label="Pricing rule" className="border rounded p-2 w-full" onChange={(e) => { const row = rules.find((r) => r.code === e.target.value); if (row) setPricing(JSON.stringify(priceForm(row), null, 2)) }}><option value="">Select tariff</option>{rules.map((r) => <option key={String(r.code)} value={String(r.code)}>{String(r.currency_code)} / {String(r.code)} {r.is_active ? "(active)" : ""}</option>)}</select>
+      <Text className="my-3">To add a Turkish tariff, select an existing rule as a structural template, change code and country_code to tr, enter approved TRY amounts and meter tiers, and verify every physical limit before saving.</Text>
+      <textarea aria-label="Tariff configuration" value={pricing} onChange={(e) => setPricing(e.target.value)} rows={22} className="font-mono text-xs w-full border rounded p-3" spellCheck={false} />
+      <Button disabled={busy || !pricing} onClick={() => void save("/admin/dtf/pricing-rules", pricing)} className="mt-3">Save tariff</Button>
+    </Container>
+    <Container><Heading level="h2">DTF products</Heading><Text className="my-3">Select an existing product, or enter a new product spec. Use medusa_product_id and the matching handle to connect actual product images, categories and variants from Products. Never publish designs without usage rights.</Text>
+      <select aria-label="DTF product" className="border rounded p-2 w-full mb-3" onChange={(e) => { const row = products.find((p) => p.handle === e.target.value); if (row) { const { id, created_at, updated_at, deleted_at, ...payload } = row; void id; void created_at; void updated_at; void deleted_at; setProduct(JSON.stringify(payload, null, 2)) } }}><option value="">Select product</option>{products.map((p) => <option key={String(p.handle)} value={String(p.handle)}>{String(p.title_tr || p.title_en)}</option>)}</select>
+      <textarea aria-label="Product configuration" value={product} onChange={(e) => setProduct(e.target.value)} rows={18} className="font-mono text-xs w-full border rounded p-3" spellCheck={false} /><Button disabled={busy || !product} onClick={() => void save("/admin/dtf/products", product)} className="mt-3">Save DTF product</Button>
+    </Container>
+    <DealerApplications />
+    {message && <Text role="status">{message}</Text>}
+  </div>
 }
 
 export default DtfConfigAdminPage

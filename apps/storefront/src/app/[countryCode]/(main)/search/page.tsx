@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import { getTranslation } from "@lib/i18n/server"
 import ProductPreview from "@modules/products/components/product-preview"
 import SearchForm from "@modules/search/components/search-form"
 
@@ -17,15 +18,23 @@ const getQuery = (q?: string | string[]) =>
   (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 200) ?? ""
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { countryCode } = await props.params
+  const { locale, t } = await getTranslation(countryCode)
   const query = getQuery((await props.searchParams).q)
   return {
-    title: query ? `Search results for "${query}"` : "Search",
+    title: query
+      ? locale === "tr"
+        ? `"${query}" için arama sonuçları | Nizamlar Baskı`
+        : `Search results for "${query}" | Nizamlar Baskı`
+      : `${t("search")} | Nizamlar Baskı`,
     robots: { index: false, follow: true },
   }
 }
 
 export default async function SearchPage(props: Props) {
   const { countryCode } = await props.params
+  const { locale, t } = await getTranslation(countryCode)
+  const isTr = locale === "tr"
   const query = getQuery((await props.searchParams).q)
 
   const region = await getRegion(countryCode)
@@ -41,19 +50,29 @@ export default async function SearchPage(props: Props) {
     : { response: { products: [], count: 0 } }
 
   return (
-    <div className="content-container py-6" data-testid="search-container">
+    <div className="content-container py-8" data-testid="search-container">
       <h1 className="text-2xl-semi mb-6">
-        {query ? `Search results for "${query}"` : "Search"}
+        {query
+          ? isTr
+            ? `"${query}" için arama sonuçları`
+            : `Search results for "${query}"`
+          : t("searchProducts")}
       </h1>
-      <SearchForm countryCode={countryCode} defaultValue={query} className="mb-8 max-w-xl" />
+      <SearchForm
+        countryCode={countryCode}
+        defaultValue={query}
+        className="mb-8 max-w-xl"
+      />
       {query && (
         <p className="text-small-regular text-ui-fg-subtle mb-6">
-          {response.count} {response.count === 1 ? "product" : "products"} found
+          {isTr
+            ? `${response.count} ürün bulundu`
+            : `${response.count} ${response.count === 1 ? "product" : "products"} found`}
         </p>
       )}
       {query && response.products.length === 0 ? (
         <p className="text-ui-fg-subtle">
-          No products match your search. Try a different keyword.
+          {t("noResults")}.
         </p>
       ) : (
         <ul

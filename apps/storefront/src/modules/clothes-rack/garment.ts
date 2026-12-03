@@ -53,6 +53,13 @@ export type GarmentSpec = {
   print?: GarmentPrint;
   /** A transparent PNG or WebP drawn over the front panel instead of the print. */
   image?: string;
+  imagePlacement?: {
+    side: "front" | "back";
+    x: number;
+    y: number;
+    scale: number;
+    rotation: number;
+  };
 };
 
 export type HangerFinish = "wood" | "black" | "chrome";
@@ -1554,10 +1561,32 @@ export function createWardrobe(renderer: THREE.WebGLRenderer, textures: GarmentT
             t.dispose();
             return;
           }
-          t.colorSpace = THREE.SRGBColorSpace;
-          frontMat.map = t;
-          frontMat.needsUpdate = true;
-          own.push(t);
+          const placement = spec.imagePlacement ?? { side: "front", x: 0, y: 0, scale: 1, rotation: 0 };
+          const target = placement.side === "back" ? backMap : frontMap;
+          const targetCanvas = target.image as HTMLCanvasElement;
+          const ctx = targetCanvas.getContext("2d");
+          if (ctx) {
+            const source = t.image as CanvasImageSource;
+            const sourceWidth = Number((t.image as { width?: number }).width || 1);
+            const sourceHeight = Number((t.image as { height?: number }).height || 1);
+            const mapScale = targetCanvas.width / k.box.texW;
+            const { toPx } = painter(k.box);
+            const [patternX, patternY] = toPx(
+              -k.pattern.half * 0.08 + placement.x * k.pattern.half * 0.7,
+              -k.pattern.neckFront - 0.38 - placement.y * k.pattern.length * 0.22,
+            );
+            const baseWidth = k.pattern.half * 0.95 * (k.box.texW / k.box.w) * mapScale * placement.scale;
+            const baseHeight = baseWidth * (sourceHeight / sourceWidth);
+            const centerX = patternX * mapScale;
+            const centerY = patternY * mapScale;
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate((placement.rotation * Math.PI) / 180);
+            ctx.drawImage(source, -baseWidth / 2, -baseHeight / 2, baseWidth, baseHeight);
+            ctx.restore();
+            target.needsUpdate = true;
+          }
+          t.dispose();
         },
         undefined,
         // a photo that fails to load leaves the drawn fabric in place

@@ -1,5 +1,9 @@
 "use client"
 
+import { useTranslation } from "@lib/i18n/client"
+import useNavbarPanel, {
+  announceNavbarPanel,
+} from "@lib/hooks/use-navbar-panel"
 import { MagnifyingGlass } from "@medusajs/icons"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -24,6 +28,7 @@ const HITS_PER_PAGE = 12
 const DEBOUNCE_MS = 250
 
 const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
+  const { t } = useTranslation()
   const timer = useRef<number | undefined>(undefined)
 
   const queryHook = useCallback(
@@ -58,8 +63,8 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
             setInputValue(event.target.value)
             refine(event.target.value)
           }}
-          placeholder="Ürünlerde arayın..."
-          aria-label="Ürünlerde arayın"
+          placeholder={t("searchProducts")}
+          aria-label={t("searchProducts")}
           autoFocus
           className="txt-medium w-full bg-transparent py-4 text-ui-fg-base outline-none placeholder:text-ui-fg-muted"
           data-testid="search-input"
@@ -72,14 +77,14 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
             className="px-4 py-6 text-center text-ui-fg-muted"
             data-testid="search-empty"
           >
-            Aramak istediğiniz ürünü veya modeli yazın.
+            {t("searchPrompt")}
           </Text>
         ) : status === "error" ? (
           <Text
             className="px-4 py-6 text-center text-ui-fg-error"
             data-testid="search-error"
           >
-            Arama yapılamadı
+            {t("searchFailed")}
             {error?.message ? `: ${error.message}` : "."}
           </Text>
         ) : !isSettled ? (
@@ -87,7 +92,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
             className="px-4 py-6 text-center text-ui-fg-muted"
             data-testid="search-loading"
           >
-            Aranıyor&hellip;
+            {t("searching")}
           </Text>
         ) : hasResults ? (
           <ul className="py-2" data-testid="search-results">
@@ -100,14 +105,14 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
             className="px-4 py-6 text-center text-ui-fg-muted"
             data-testid="search-loading"
           >
-            Aranıyor&hellip;
+            {t("searching")}
           </Text>
         ) : (
           <Text
             className="px-4 py-6 text-center text-ui-fg-subtle"
             data-testid="search-no-results"
           >
-            &quot;{query}&quot; için ürün bulunamadı
+            {t("noResults")}: &quot;{query}&quot;
           </Text>
         )}
       </div>
@@ -116,8 +121,10 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 }
 
 const Search = () => {
+  const { t } = useTranslation()
   const { state: isOpen, open, close } = useToggleState()
   const { countryCode } = useParams<{ countryCode: string }>()
+  useNavbarPanel("search", close)
 
   return (
     <>
@@ -126,12 +133,13 @@ const Search = () => {
         href={`/${countryCode}/search`}
         onClick={(event) => {
           event.preventDefault()
+          announceNavbarPanel("search")
           open()
         }}
-        aria-label="Ürünlerde ara"
+        aria-label={t("searchProducts")}
         className="relative w-10 h-10 flex items-center justify-center shrink-0 text-[#F3EFE7]/80 hover:text-[#B29460] transition-colors rounded-full hover:bg-white/5 focus:outline-none"
         data-testid="nav-search-button"
-        title="Arama"
+        title={t("search")}
       >
         <MagnifyingGlass className="w-5 h-5 text-current shrink-0" />
       </Link>

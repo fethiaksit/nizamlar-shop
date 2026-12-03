@@ -1,8 +1,11 @@
+"use client"
+
 import { login } from "@lib/data/customer"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
+import { useTranslation } from "@lib/i18n/client"
 import { useActionState } from "react"
 
 type Props = {
@@ -10,6 +13,7 @@ type Props = {
 }
 
 const Login = ({ setCurrentView }: Props) => {
+  const { t } = useTranslation()
   const [message, formAction] = useActionState(login, null)
 
   return (
@@ -17,31 +21,31 @@ const Login = ({ setCurrentView }: Props) => {
       className="max-w-sm w-full flex flex-col items-center"
       data-testid="login-page"
     >
-      <h1 className="text-large-semi uppercase mb-6">Tekrar Hoş Geldiniz</h1>
+      <h1 className="text-large-semi uppercase mb-6">{t("welcomeBack")}</h1>
       <p className="text-center text-base-regular text-ui-fg-base mb-8">
-        Siparişlerinizi takip etmek ve özel baskı avantajlarından yararlanmak için giriş yapın.
+        {t("loginDescription")}
       </p>
       {message?.state === "verification_required" && (
         <div
           className="w-full mb-6 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
           data-testid="login-verification-message"
         >
-          <strong>{message.email}</strong> adresine bir doğrulama bağlantısı gönderdik. Lütfen e-postanızı onaylayıp giriş yapın.
+          <strong>{message.email}</strong> {t("verificationSent")}
         </div>
       )}
       <form className="w-full" action={formAction}>
         <div className="flex flex-col w-full gap-y-2">
           <Input
-            label="E-Posta"
+            label={t("email")}
             name="email"
             type="email"
-            title="Geçerli bir e-posta adresi girin."
+            title={t("validEmail")}
             autoComplete="email"
             required
             data-testid="email-input"
           />
           <Input
-            label="Şifre"
+            label={t("password")}
             name="password"
             type="password"
             autoComplete="current-password"
@@ -54,17 +58,17 @@ const Login = ({ setCurrentView }: Props) => {
           data-testid="login-error-message"
         />
         <SubmitButton data-testid="sign-in-button" className="w-full mt-6">
-          Giriş Yap
+          {t("signIn")}
         </SubmitButton>
       </form>
       <span className="text-center text-ui-fg-base text-small-regular mt-6">
-        Hesabınız yok mu?{" "}
+        {t("noAccount")}{" "}
         <button
           onClick={() => setCurrentView(LOGIN_VIEW.REGISTER)}
           className="underline"
           data-testid="register-button"
         >
-          Aramıza Katılın
+          {t("joinUs")}
         </button>
         .
       </span>

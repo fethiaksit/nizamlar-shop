@@ -1,4 +1,10 @@
-import { sdk } from "@lib/config"
+import { authenticatedDtfFetch as fetchDtfAction } from "./dtf-actions"
+
+async function authenticatedDtfFetch<T>(path: Parameters<typeof fetchDtfAction>[0], options: Parameters<typeof fetchDtfAction>[1]): Promise<T> {
+  const result = await fetchDtfAction<T>(path, options)
+  if (!result.ok) throw new Error(result.message)
+  return result.data
+}
 
 export const DTF_GARMENT_DISCLAIMER =
   "DTF transfer only. Garment not included."
@@ -24,7 +30,7 @@ export interface DtfQuantityTier {
 
 export interface DtfPricingRule {
   code: string
-  currency_code: "USD"
+  currency_code: "USD" | "TRY"
   rate_per_sq_inch_cents: number
   min_transfer_unit_cents: number
   min_order_cents: number
@@ -39,6 +45,7 @@ export interface DtfPricingRule {
   printer_rip_verified: boolean
   gang_sheet_lengths: DtfGangSheetLengthTier[]
   quantity_tiers: DtfQuantityTier[]
+  meter_tiers?: { min_meters: number; price_per_meter_cents: number }[]
 }
 
 export interface DtfProductSpec {
@@ -62,7 +69,7 @@ export interface DtfProductSpec {
 export interface DtfVerifiedQuote {
   ruleCode: string
   productType: DtfProductType
-  currencyCode: "USD"
+  currencyCode: "USD" | "TRY"
   garmentIncluded: false
   disclaimer: string
   dimensions: {
@@ -92,16 +99,17 @@ export interface DtfVerifiedQuote {
 export interface DtfCatalogResponse {
   disclaimer: string
   garmentIncluded: false
-  currencyCode: "USD"
+  currencyCode: "USD" | "TRY"
   shopifyEnabled: boolean
-  pricingRule: DtfPricingRule
+  pricingRule: DtfPricingRule | null
   products: DtfProductSpec[]
 }
 
-export async function fetchDtfCatalog(): Promise<DtfCatalogResponse | null> {
+export async function fetchDtfCatalog(countryCode = "us"): Promise<DtfCatalogResponse | null> {
   try {
-    return await sdk.client.fetch<DtfCatalogResponse>("/store/dtf/catalog", {
+    return await authenticatedDtfFetch<DtfCatalogResponse>("/store/dtf/catalog", {
       method: "GET",
+      query: { countryCode },
     })
   } catch {
     return null
@@ -109,6 +117,7 @@ export async function fetchDtfCatalog(): Promise<DtfCatalogResponse | null> {
 }
 
 export async function requestServerDtfQuote(input: {
+  countryCode?: string
   productType: DtfProductType
   productHandle?: string
   unit: DtfDimensionUnit
@@ -119,7 +128,7 @@ export async function requestServerDtfQuote(input: {
   bundleCode?: string
   presetCode?: string
 }): Promise<{ quote: DtfVerifiedQuote; quoteSignature: string }> {
-  return sdk.client.fetch<{ quote: DtfVerifiedQuote; quoteSignature: string }>(
+  return authenticatedDtfFetch<{ quote: DtfVerifiedQuote; quoteSignature: string }>(
     "/store/dtf/quote",
     {
       method: "POST",
@@ -169,6 +178,7 @@ export interface DtfSavedDesignAssetResponse {
 }
 
 export async function saveDtfDesignAsset(input: {
+  countryCode?: string
   productHandle?: string
   productType?: DtfProductType
   unit: DtfDimensionUnit
@@ -186,7 +196,7 @@ export async function saveDtfDesignAsset(input: {
   layoutState?: Record<string, unknown>
   allowLowDpi?: boolean
 }): Promise<DtfSavedDesignAssetResponse> {
-  return sdk.client.fetch<DtfSavedDesignAssetResponse>("/store/dtf/designs", {
+  return authenticatedDtfFetch<DtfSavedDesignAssetResponse>("/store/dtf/designs", {
     method: "POST",
     body: {
       productType: input.productType || "custom_dtf",
@@ -230,16 +240,19 @@ export interface SavedGangSheetResponse {
 }
 
 export async function saveDtfGangSheet(input: {
+  originals: { artworkId: string; fileName: string; mimeType: string; fileBase64: string }[]
+  countryCode?: string
   productHandle?: string
   sheetWidthIn?: number
   sheetLengthIn: number
   quantity: number
   items: GangSheetServerItemInput[]
-  productionPrintPngBase64: string
+  renderMode?: "client_png" | "server_segmented"
+  productionPrintPngBase64?: string
   previewGarmentColor?: string
   allowLowDpi?: boolean
 }): Promise<SavedGangSheetResponse> {
-  return sdk.client.fetch<SavedGangSheetResponse>("/store/dtf/gang-sheets", {
+  return authenticatedDtfFetch<SavedGangSheetResponse>("/store/dtf/gang-sheets", {
     method: "POST",
     body: input,
   })
@@ -250,7 +263,7 @@ export function resolveProductDtfType(
     handle?: string | null
     metadata?: Record<string, unknown> | null
   } | null,
-  countryCode?: string
+  _countryCode?: string
 ): DtfProductType | null {
   const explicit = product?.metadata?.dtf_product_type
   if (
@@ -268,8 +281,5 @@ export function resolveProductDtfType(
   }
   if (handle.includes("ready-to-press")) return "ready_to_press"
   if (handle.includes("custom-dtf")) return "custom_dtf"
-  if ((countryCode || "").toLowerCase() === "us") {
-    return "ready_to_press"
-  }
   return null
 }

@@ -156,3 +156,12 @@ describe("Gang Sheet Layout & Nesting Engine", () => {
     expect(history.snapshots[history.index]).toHaveLength(4)
   })
 })
+
+it("retains oversized artwork physical dimensions instead of silently scaling", () => {
+  const source = makeItem({ widthIn: 30, heightIn: 30 })
+  const result = autoPlaceGangSheetItems([source], DEFAULT_RULES)
+  expect(result.placedItems).toHaveLength(1)
+  expect(result.placedItems[0].widthIn).toBe(30)
+  expect(result.placedItems[0].heightIn).toBe(30)
+  expect(validateGangSheetLayout(result.placedItems, { ...DEFAULT_RULES, sheetLengthIn: result.requiredLengthIn }).outOfBoundsIds).toContain(source.id)
+})

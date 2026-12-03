@@ -1,5 +1,8 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
+
 import { isAdyen, isManual, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -51,7 +54,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      return <Button disabled><TranslatedText text="Select a payment method" /></Button>
   }
 }
 
@@ -159,9 +162,7 @@ const StripePaymentButton = ({
         size="large"
         isLoading={submitting}
         data-testid={dataTestId}
-      >
-        Siparişi Tamamla
-      </Button>
+      ><TranslatedText text="Siparişi Tamamla" /></Button>
       <ErrorMessage
         error={errorMessage}
         data-testid="stripe-payment-error-message"
@@ -198,9 +199,7 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
         onClick={handlePayment}
         size="large"
         data-testid="submit-order-button"
-      >
-        Siparişi Tamamla
-      </Button>
+      ><TranslatedText text="Siparişi Tamamla" /></Button>
       <ErrorMessage
         error={errorMessage}
         data-testid="manual-payment-error-message"

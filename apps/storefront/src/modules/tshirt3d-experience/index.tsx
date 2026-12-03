@@ -18,6 +18,7 @@ import {
   printPlacement,
 } from "@lib/3d/product"
 import {
+  resolveProductDtfType,
   DTF_GARMENT_DISCLAIMER,
   requestServerDtfQuote,
   type DtfDimensionUnit,
@@ -169,7 +170,7 @@ export default function Tshirt3dExperience({
   const [downloadedCount, setDownloadedCount] = useState(0)
   const [mobileOrderOpen, setMobileOrderOpen] = useState(false)
 
-  const isDtfMode = (countryCode || "").toLowerCase() === "us"
+  const isDtfMode = Boolean(resolveProductDtfType(product, countryCode))
   const [dtfUnit, setDtfUnit] = useState<DtfDimensionUnit>("in")
   const [dtfWidth, setDtfWidth] = useState<number>(10)
   const [dtfHeight, setDtfHeight] = useState<number>(11)
@@ -357,6 +358,7 @@ export default function Tshirt3dExperience({
     if (!isDtfMode) return
     let active = true
     requestServerDtfQuote({
+      countryCode,
       productType: "custom_dtf",
       unit: dtfUnit,
       width: dtfWidth,
@@ -414,6 +416,7 @@ export default function Tshirt3dExperience({
       setStatusMessage("Validating DPI & saving custom DTF transfer…")
       try {
         const res = await saveCustomDtfTransferSurface({
+          countryCode,
           productHandle: product?.handle || undefined,
           artwork: activeArtworkSpec,
           side: "front",
@@ -497,6 +500,7 @@ export default function Tshirt3dExperience({
         setBusy(true)
         try {
           savedRef = await saveCustomDtfTransferSurface({
+          countryCode,
             productHandle: product.handle || undefined,
             artwork: activeArtworkSpec,
             side: "front",
@@ -599,7 +603,7 @@ export default function Tshirt3dExperience({
       id="tshirt3d-experience"
       data-testid="tshirt3d-section"
       data-mode={intro ? "intro" : "customizer"}
-      className="relative w-full min-h-[780px] h-[90vh] max-h-[940px] tshirt3d-stage-bg border-b border-brand-stone overflow-hidden select-none"
+      className="relative w-full min-h-[780px] h-[90vh] max-h-[940px] scroll-mt-20 tshirt3d-stage-bg border-b border-brand-stone overflow-hidden select-none"
       style={{ touchAction: "pan-y" }}
     >
       {/* Subtle Editorial Top Border Accent */}

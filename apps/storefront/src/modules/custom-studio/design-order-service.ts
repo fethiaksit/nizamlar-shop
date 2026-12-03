@@ -207,6 +207,7 @@ export async function addSavedDesignsToMedusaCart({
 }
 
 export async function saveCustomDtfTransferSurface({
+  countryCode,
   productHandle,
   artwork,
   side,
@@ -218,6 +219,7 @@ export async function saveCustomDtfTransferSurface({
   previewColorName,
   allowLowDpi = false,
 }: {
+  countryCode: string
   productHandle?: string
   artwork: DesignArtworkInput
   side: PrintSide
@@ -250,6 +252,7 @@ export async function saveCustomDtfTransferSurface({
   })
 
   return saveDtfDesignAsset({
+    countryCode,
     productHandle,
     productType: "custom_dtf",
     unit,

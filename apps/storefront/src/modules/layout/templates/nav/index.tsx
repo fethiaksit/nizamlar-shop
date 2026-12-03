@@ -1,8 +1,11 @@
+import { buildStorefrontNavigation } from "@modules/dtf-first/managed-navigation"
+import { listCategories } from "@lib/data/categories"
+import { getSiteContent } from "@lib/data/site-content"
 import { Suspense } from "react"
+import { getTranslation } from "@lib/i18n/server"
+import NavbarLanguage from "@modules/layout/components/language-select/navbar-language"
 import Image from "next/image"
 
-import { listLocales } from "@lib/data/locales"
-import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
 import { StoreRegion } from "@medusajs/types"
 import { ShoppingBag } from "@medusajs/icons"
@@ -11,30 +14,42 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import CartButton from "@modules/layout/components/cart-button"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
+import DesktopNavMenu from "./desktop-menu"
 
 export default async function Nav({
   countryCode,
 }: {
   countryCode?: string
 } = {}) {
-  const isUs = (countryCode || "").toLowerCase() === "us"
-  const [regions, locales, currentLocale] = await Promise.all([
-    listRegions().then((regions: StoreRegion[]) => regions),
-    listLocales(),
-    getLocale(),
+  const { locale, t } = await getTranslation(countryCode)
+  const [regions, content, categories] = await Promise.all([
+    listRegions()
+      .then((res: StoreRegion[]) => res)
+      .catch(() => []),
+    getSiteContent(),
+    listCategories({
+      fields: "id,name,handle,parent_category_id,+metadata",
+    }).catch(() => []),
   ])
+
+  const navigationModel = buildStorefrontNavigation({
+    locale,
+    countryCode,
+    siteSettings: content.settings,
+    categories,
+  })
 
   return (
     <div className="sticky top-0 inset-x-0 z-[40]">
       <header className="relative h-[76px] mx-auto bg-[#222325] border-b border-[#B29460]/20 text-[#F3EFE7] transition-colors">
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between w-full h-full">
-          {/* 1. SOL: Gerçek Nizamlar Baskı Vektör Logosu */}
+        <nav className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-x-3 w-full h-full">
+          {/* 1. LEFT: Brand Logo */}
           <div className="flex items-center shrink-0 min-w-0">
             <LocalizedClientLink
               href="/"
               className="flex items-center gap-3 shrink-0 focus:outline-none group/logo"
               data-testid="nav-store-link"
-              aria-label="Nizamlar Baskı Ana Sayfa"
+              aria-label={`Nizamlar Baskı ${t("home")}`}
             >
               <Image
                 src="/brand/logo-light.svg"
@@ -47,135 +62,74 @@ export default async function Nav({
             </LocalizedClientLink>
           </div>
 
-          {/* 2. ORTA: Mağaza, Koleksiyon ve Tasarım Oluştur (Desktop) */}
-          <div className="hidden md:flex items-center gap-x-6 lg:gap-x-8 h-full">
-            {isUs ? (
-              <>
-                <LocalizedClientLink
-                  href="/store"
-                  className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center"
-                  data-testid="nav-store-collection-link"
-                >
-                  <span>Shop Transfers</span>
-                  <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-                </LocalizedClientLink>
+          {/* 2. CENTER: Desktop Navigation */}
+          <Suspense fallback={null}>
+            <DesktopNavMenu items={navigationModel.headerItems} />
+          </Suspense>
 
-                <LocalizedClientLink
-                  href="/gang-sheet-builder"
-                  className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center gap-1.5"
-                  data-testid="nav-gang-sheet-link"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#B29460] inline-block" />
-                  <span>Gang Sheet Builder</span>
-                  <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-                </LocalizedClientLink>
-
-                <LocalizedClientLink
-                  href="/how-to-apply"
-                  className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center"
-                  data-testid="nav-how-to-apply-link"
-                >
-                  <span>How to Apply</span>
-                  <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-                </LocalizedClientLink>
-
-                <LocalizedClientLink
-                  href="/order-tracking"
-                  className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center"
-                  data-testid="nav-order-tracking-link"
-                >
-                  <span>Track Order</span>
-                  <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-                </LocalizedClientLink>
-              </>
-            ) : (
-              <>
+          {/* 3. RIGHT: Quick Gang Sheet CTA, Corporate Link, Language, Search, Account, Cart, Menu */}
+          <div className="flex items-center gap-x-1.5 sm:gap-x-2.5 h-full justify-end flex-none shrink-0 min-w-0">
             <LocalizedClientLink
-              href="/store"
-              className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center"
-              data-testid="nav-store-collection-link"
+              href="/gang-sheet-builder"
+              data-testid="nav-gang-sheet-link"
+              className="hidden md:inline-flex items-center rounded-full border border-[#B29460]/45 bg-[#B29460]/15 px-3 py-1.5 text-[11px] font-bold text-[#B29460] hover:bg-[#B29460] hover:text-[#222325] transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Mağaza</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
+              {t("gangSheetBuilder")}
             </LocalizedClientLink>
 
-            <LocalizedClientLink
-              href="/collections"
-              className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center"
-              data-testid="nav-collections-link"
-            >
-              <span>Koleksiyon</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-            </LocalizedClientLink>
-
-            <LocalizedClientLink
-              href="/products/t-shirt?studio=1"
-              className="text-[#F3EFE7]/85 hover:text-[#B29460] font-medium text-[13.5px] tracking-wide transition-colors py-2 relative group flex items-center gap-1.5"
-              data-testid="nav-create-design-link"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B29460] inline-block" />
-              <span>Tasarım Oluştur</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#B29460] transition-all duration-200 group-hover:w-full" />
-            </LocalizedClientLink>
-              </>
-            )}
-          </div>
-
-          {/* 3. SAĞ: Kurumsal Web, Arama, Hesap, Sepet ve Menü */}
-          <div className="flex items-center gap-x-2 sm:gap-x-3.5 h-full justify-end flex-none shrink-0 min-w-0">
-            {/* Kurumsal Web Linki (Geniş Ekran) */}
-            <div className="hidden lg:flex items-center shrink-0">
+            <div className="hidden 2xl:flex items-center shrink-0">
               <a
-                href="https://nizamlarbaski.com"
+                href={navigationModel.corporateLink.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-semibold text-[#F3EFE7]/70 hover:text-[#B29460] transition-colors py-1.5 px-2.5 rounded hover:bg-white/5"
+                className="text-xs font-semibold text-[#F3EFE7]/70 hover:text-[#B29460] transition-colors py-1.5 px-2.5 rounded hover:bg-white/5 whitespace-nowrap"
               >
-                Kurumsal Web ↗
+                {navigationModel.corporateLink.title} ↗
               </a>
             </div>
 
-            <div className="hidden lg:block h-4 w-[1px] bg-[#B29460]/20 shrink-0" />
+            <div className="hidden md:block h-4 w-[1px] bg-[#B29460]/20 shrink-0" />
 
-            {/* Arama */}
+            <NavbarLanguage />
             <Search />
 
-            {/* Hesabım (Desktop) */}
+            {/* Account (Desktop/Tablet) */}
             <LocalizedClientLink
               className="hidden sm:flex relative w-10 h-10 items-center justify-center shrink-0 text-[#F3EFE7]/80 hover:text-[#B29460] transition-colors rounded-full hover:bg-white/5 focus:outline-none"
               href="/account"
               data-testid="nav-account-link"
-              aria-label="Hesabım"
-              title="Hesabım"
+              aria-label={t("myAccount")}
+              title={t("myAccount")}
             >
               <User size="20" color="currentColor" />
             </LocalizedClientLink>
 
-            {/* Sepet Dropdown / Butonu */}
+            {/* Cart Button / Dropdown */}
             <Suspense
               fallback={
                 <LocalizedClientLink
                   className="relative w-10 h-10 flex items-center justify-center shrink-0 text-[#F3EFE7]/80 hover:text-[#B29460] transition-colors rounded-full hover:bg-white/5 focus:outline-none"
                   href="/cart"
                   data-testid="nav-cart-link"
-                  aria-label="Sepet (0)"
+                  aria-label={`${t("cart")} (0)`}
                 >
                   <ShoppingBag className="w-5 h-5 text-current shrink-0" />
-                  <span className="sr-only">Sepet (0)</span>
+                  <span className="sr-only">{t("cart")} (0)</span>
                 </LocalizedClientLink>
               }
             >
               <CartButton />
             </Suspense>
 
-            {/* Hamburger Menü (SideMenu) */}
+            {/* Side Menu */}
             <div className="flex items-center h-full shrink-0">
-              <SideMenu
-                regions={regions}
-                locales={locales}
-                currentLocale={currentLocale}
-                countryCode={countryCode}
-              />
+              <Suspense fallback={null}>
+                <SideMenu
+                  regions={regions}
+                  countryCode={countryCode}
+                  navigationModel={navigationModel}
+                />
+              </Suspense>
             </div>
           </div>
         </nav>

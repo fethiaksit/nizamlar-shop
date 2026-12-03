@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
@@ -10,7 +11,7 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule, resolveDtfCurrency } from "../../modules/dtf_commerce/regional-pricing"
 import {
   calculateDtfTransferQuote,
   calculateEffectiveDpi,
@@ -22,6 +23,8 @@ import {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface CreateDtfDesignAssetWorkflowInput {
+  customerId?: string
+  countryCode?: string
   productHandle?: string
   productType: DtfProductType
   unit: DtfDimensionUnit
@@ -86,13 +89,7 @@ const createDtfDesignAssetStep = createStep(
       DTF_COMMERCE_MODULE
     )
 
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const rule = await loadRegionalDtfRule(dtfService, resolveDtfCurrency(input.countryCode), input.customerId)
 
     const effectiveWidth =
       input.productType === "gang_sheet" && input.unit === "in"
@@ -167,7 +164,7 @@ const createDtfDesignAssetStep = createStep(
         { product_type: "dtf_bundle", is_published: true },
         { take: 1 }
       )
-      bundleBasePriceCents = Number(bundleSpecs[0]?.base_price_cents || 2490)
+      bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0] || { base_price_cents: 0 }, rule.currency_code)
     }
 
     const quote = calculateDtfTransferQuote(
@@ -287,7 +284,7 @@ const createDtfDesignAssetStep = createStep(
           quote,
           quoteSignature: boundSignature,
           mockupUrl: mockupPath
-            ? `/store/dtf/designs/${updated.id}/mockup`
+            ? `/store/dtf/designs/${updated.id}/mockup?token=${boundSignature}`
             : null,
           resolutionReport: {
             sourcePixelWidth: originalMeta.pixelWidth,

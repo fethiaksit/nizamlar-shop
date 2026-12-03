@@ -1,5 +1,8 @@
 "use client"
 
+import { useTranslation, TranslatedText } from "@lib/i18n/client"
+import { translateText } from "@lib/i18n/dictionaries"
+
 import { addDtfTransferToCart, addToCart } from "@lib/data/cart"
 import { resolveProductDtfType } from "@lib/data/dtf"
 import { notifyCartUpdated } from "@lib/util/cart-events"
@@ -30,6 +33,9 @@ export default function ProductActions({
   onVariantChange?: (variant: HttpTypes.StoreProductVariant | undefined) => void
   onPreviewColorChange?: (hex: string) => void
 }) {
+  const { locale } = useTranslation()
+  const tx = (text: string) => translateText(locale, text)
+
   const countryCode = useParams().countryCode as string
   const search = useSearchParams()
   const dtfProductType =
@@ -40,8 +46,8 @@ export default function ProductActions({
     getVariantOptions(
       product.variants?.find((v) => v.id === search.get("v_id")) ||
         product.variants?.find(isVariantInStock) ||
-        product.variants?.[0],
-    ),
+        product.variants?.[0]
+    )
   )
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
@@ -53,10 +59,10 @@ export default function ProductActions({
     () =>
       product.variants?.find((v) =>
         (product.options || []).every(
-          (o) => getVariantOptions(v)[o.id] === options[o.id],
-        ),
+          (o) => getVariantOptions(v)[o.id] === options[o.id]
+        )
       ),
-    [product, options],
+    [product, options]
   )
   const inStock = isVariantInStock(variant)
   const printEligible = isTshirt(product)
@@ -82,13 +88,13 @@ export default function ProductActions({
             { transform: "scale(1.12)" },
             { transform: "scale(1)" },
           ],
-          { duration: 500 },
+          { duration: 500 }
         )
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
-          : "Ürün sepete eklenemedi. Lütfen tekrar deneyin.",
+          : "Ürün sepete eklenemedi. Lütfen tekrar deneyin."
       )
     } finally {
       setAdding(false)
@@ -138,120 +144,123 @@ export default function ProductActions({
         />
       ) : (
         <div ref={ref} className="aura-actions" data-testid="product-actions">
-        <div className="aura-price" key={variant?.id}>
-          <ProductPrice product={product} variant={variant} />
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void add()
-          }}
-        >
-          {(product.options || []).map((option) => {
-            const color = /^(renk|color|colour)$/i.test(option.title)
-            return (
-              <fieldset
-                key={option.id}
-                disabled={disabled || adding}
-                className="aura-options"
-              >
-                <legend>
-                  {option.title} <span>{options[option.id]}</span>
-                </legend>
-                <div>
-                  {option.values?.map((value) => (
-                    <label key={value.id || value.value} title={value.value}>
-                      <input
-                        type="radio"
-                        name={option.id}
-                        aria-label={`${option.title}: ${value.value}`}
-                        value={value.value}
-                        checked={options[option.id] === value.value}
-                        onChange={() => {
-                          setOptions((o) => ({
-                            ...o,
-                            [option.id]: value.value,
-                          }))
-                          setMessage("")
-                        }}
-                      />
-                      <span
-                        className={color ? "aura-swatch" : "aura-size"}
-                        style={
-                          color
-                            ? { backgroundColor: colorHex(value.value) }
-                            : undefined
-                        }
-                      >
-                        {color ? (
-                          <span className="sr-only">{value.value}</span>
-                        ) : (
-                          value.value
-                        )}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )
-          })}
-          <div className="aura-stock" data-testid="product-availability">
-            {!variant
-              ? "Bu seçenek birleşimi mevcut değil"
-              : inStock
+          <div className="aura-price" key={variant?.id}>
+            <ProductPrice product={product} variant={variant} />
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void add()
+            }}
+          >
+            {(product.options || []).map((option) => {
+              const color = /^(renk|color|colour)$/i.test(option.title)
+              return (
+                <fieldset
+                  key={option.id}
+                  disabled={disabled || adding}
+                  className="aura-options"
+                >
+                  <legend>
+                    {option.title} <span>{options[option.id]}</span>
+                  </legend>
+                  <div>
+                    {option.values?.map((value) => (
+                      <label key={value.id || value.value} title={value.value}>
+                        <input
+                          type="radio"
+                          name={option.id}
+                          aria-label={`${option.title}: ${value.value}`}
+                          value={value.value}
+                          checked={options[option.id] === value.value}
+                          onChange={() => {
+                            setOptions((o) => ({
+                              ...o,
+                              [option.id]: value.value,
+                            }))
+                            setMessage("")
+                          }}
+                        />
+                        <span
+                          className={color ? "aura-swatch" : "aura-size"}
+                          style={
+                            color
+                              ? { backgroundColor: colorHex(value.value) }
+                              : undefined
+                          }
+                        >
+                          {color ? (
+                            <span className="sr-only">{value.value}</span>
+                          ) : (
+                            value.value
+                          )}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )
+            })}
+            <div className="aura-stock" data-testid="product-availability">
+              {!variant
+                ? tx("Bu seçenek birleşimi mevcut değil")
+                : inStock
                 ? variant.manage_inventory && !variant.allow_backorder
                   ? `${variant.inventory_quantity} adet stokta`
-                  : "Siparişe açık"
-                : "Tükendi"}
-          </div>
-          <div className="aura-quantity">
-            <label htmlFor={`quantity-${product.id}`}>Adet</label>
-            <input
-              id={`quantity-${product.id}`}
-              type="number"
-              aria-label="Adet"
-              min={1}
-              max={
-                variant?.manage_inventory && !variant.allow_backorder
-                  ? (variant.inventory_quantity ?? 0)
-                  : 999
-              }
-              value={quantity}
-              onChange={(e) =>
-                setQuantity(
-                  Math.max(
-                    1,
-                    Math.min(999, Math.floor(Number(e.target.value) || 1)),
-                  ),
-                )
-              }
-            />
-          </div>
-          <button
-            className="aura-add"
-            type="submit"
-            disabled={!!unavailable}
-            data-testid="add-product-button"
-          >
-            {adding ? "Sepete ekleniyor…" : "BASKISIZ SATIN AL"}
-            <span aria-hidden="true">↗</span>
-          </button>
-          {printEligible && (
+                  : tx("Siparişe açık")
+                : tx("Tükendi")}
+            </div>
+            <div className="aura-quantity">
+              <label htmlFor={`quantity-${product.id}`}>
+                <TranslatedText text="Adet" />
+              </label>
+              <input
+                id={`quantity-${product.id}`}
+                type="number"
+                aria-label={tx("Adet")}
+                min={1}
+                max={
+                  variant?.manage_inventory && !variant.allow_backorder
+                    ? variant.inventory_quantity ?? 0
+                    : 999
+                }
+                value={quantity}
+                onChange={(e) =>
+                  setQuantity(
+                    Math.max(
+                      1,
+                      Math.min(999, Math.floor(Number(e.target.value) || 1))
+                    )
+                  )
+                }
+              />
+            </div>
             <button
-              className="aura-design"
-              type="button"
-              disabled={!variant || !inStock}
-              onClick={() => setStudio(true)}
-              data-testid="open-studio"
+              className="aura-add"
+              type="submit"
+              disabled={!!unavailable}
+              data-testid="add-product-button"
             >
-              KENDİ TASARIMINLA SATIN AL <span aria-hidden="true">→</span>
+              {adding ? tx("Sepete ekleniyor…") : tx("BASKISIZ SATIN AL")}
+              <span aria-hidden="true">↗</span>
             </button>
-          )}
-          <p role="status" className="aura-message">
-            {message}
-          </p>
-        </form>
-      </div>
+            {printEligible && (
+              <button
+                className="aura-design"
+                type="button"
+                disabled={!variant || !inStock}
+                onClick={() => setStudio(true)}
+                data-testid="open-studio"
+              >
+                <TranslatedText text="KENDİ TASARIMINLA SATIN AL" />
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
+            <p role="status" className="aura-message">
+              {message}
+            </p>
+          </form>
+        </div>
       )}
       {!dtfProductType && !inView && !studio && (
         <div className="aura-sticky" data-testid="sticky-cart-bar">
@@ -262,7 +271,7 @@ export default function ProductActions({
             </span>
           </div>
           <button onClick={() => void add()} disabled={!!unavailable}>
-            {adding ? "Ekleniyor…" : "Sepete Ekle"}
+            {adding ? tx("Ekleniyor…") : tx("Sepete Ekle")}
           </button>
         </div>
       )}

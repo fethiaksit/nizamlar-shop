@@ -1,3 +1,4 @@
+import { LocalizedContent } from "@lib/i18n/client"
 import { Text } from "@modules/common/components/ui"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
@@ -38,8 +39,15 @@ export default async function ProductPreview({
           isFeatured={isFeatured}
         />
         <div className="flex txt-compact-medium mt-4 justify-between items-baseline">
-          <Text className="text-brand-anthracite font-semibold group-hover:text-brand-brown transition-colors" data-testid="product-title">
-            {product.title}
+          <Text
+            className="text-brand-anthracite font-semibold group-hover:text-brand-brown transition-colors"
+            data-testid="product-title"
+          >
+            <LocalizedContent
+              value={product.title}
+              metadata={product.metadata}
+              field="title"
+            />
           </Text>
           <div className="flex items-center gap-x-2 text-brand-brown-dark font-bold">
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}

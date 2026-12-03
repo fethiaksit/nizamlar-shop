@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText, useTranslation } from "@lib/i18n/client"
+
 import React from "react"
 import Input from "@modules/common/components/input"
 import AccountInfo from "../account-info"
@@ -10,7 +12,10 @@ type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
 }
 
-const ProfilePassword: React.FC<MyInformationProps> = ({ customer: _customer }) => {
+const ProfilePassword: React.FC<MyInformationProps> = ({
+  customer: _customer,
+}) => {
+  const { t } = useTranslation()
   const [successState, setSuccessState] = React.useState(false)
 
   // TODO: Add support for password updates
@@ -30,9 +35,11 @@ const ProfilePassword: React.FC<MyInformationProps> = ({ customer: _customer }) 
       className="w-full"
     >
       <AccountInfo
-        label="Password"
+        label={t("Password")}
         currentInfo={
-          <span>The password is not shown for security reasons</span>
+          <span>
+            <TranslatedText text="The password is not shown for security reasons" />
+          </span>
         }
         isSuccess={successState}
         isError={false}
@@ -42,21 +49,21 @@ const ProfilePassword: React.FC<MyInformationProps> = ({ customer: _customer }) 
       >
         <div className="grid grid-cols-2 gap-4">
           <Input
-            label="Old password"
+            label={t("Old password")}
             name="old_password"
             required
             type="password"
             data-testid="old-password-input"
           />
           <Input
-            label="New password"
+            label={t("New password")}
             type="password"
             name="new_password"
             required
             data-testid="new-password-input"
           />
           <Input
-            label="Confirm password"
+            label={t("Confirm password")}
             type="password"
             name="confirm_password"
             required

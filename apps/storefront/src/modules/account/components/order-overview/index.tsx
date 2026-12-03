@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
 import { Button } from "@modules/common/components/ui"
 
 import OrderCard from "../order-card"
@@ -27,14 +29,17 @@ const OrderOverview = ({ orders }: { orders: HttpTypes.StoreOrder[] }) => {
       className="w-full flex flex-col items-center gap-y-4"
       data-testid="no-orders-container"
     >
-      <h2 className="text-large-semi">Henüz Siparişiniz Yok</h2>
+      <h2 className="text-large-semi">
+        <TranslatedText text="Henüz Siparişiniz Yok" />
+      </h2>
       <p className="text-base-regular">
-        Henüz verilmiş bir siparişiniz bulunmuyor, hemen alışverişe başlayabilirsiniz {":)"}
+        Henüz verilmiş bir siparişiniz bulunmuyor, hemen alışverişe
+        başlayabilirsiniz {":)"}
       </p>
       <div className="mt-4">
         <LocalizedClientLink href="/" passHref>
           <Button data-testid="continue-shopping-button">
-            Alışverişe Devam Et
+            <TranslatedText text="Alışverişe Devam Et" />
           </Button>
         </LocalizedClientLink>
       </div>

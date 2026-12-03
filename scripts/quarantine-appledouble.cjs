@@ -112,10 +112,16 @@ function quarantineAppleDoubleFiles({
     if (rel.startsWith("..") || path.isAbsolute(rel)) {
       return
     }
-    const dest = uniqueQuarantineDestination(quarantineRoot, rel)
-    fs.mkdirSync(path.dirname(dest), { recursive: true })
-    fs.renameSync(absPath, dest)
-    moved.push({ from: rel, to: path.relative(repoRoot, dest) })
+    try {
+      const dest = uniqueQuarantineDestination(quarantineRoot, rel)
+      fs.mkdirSync(path.dirname(dest), { recursive: true })
+      fs.renameSync(absPath, dest)
+      moved.push({ from: rel, to: path.relative(repoRoot, dest) })
+    } catch (err) {
+      if (err.code !== "ENOENT") {
+        throw err
+      }
+    }
   }
 
   const walk = (dir) => {

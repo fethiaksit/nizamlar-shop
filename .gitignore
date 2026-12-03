@@ -48,6 +48,7 @@ backups/
 # Customer uploads & private data
 apps/backend/private/
 apps/backend/uploads/
+apps/backend/static/
 **/private/uploads/
 **/uploads/
 

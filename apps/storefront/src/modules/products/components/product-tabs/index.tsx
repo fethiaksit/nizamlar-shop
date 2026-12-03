@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
 import Back from "@modules/common/icons/back"
 import FastDelivery from "@modules/common/icons/fast-delivery"
 import Refresh from "@modules/common/icons/refresh"
@@ -47,25 +49,35 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
       <div className="grid grid-cols-2 gap-x-8">
         <div className="flex flex-col gap-y-4">
           <div>
-            <span className="font-semibold">Materyal / Kumaş</span>
+            <span className="font-semibold">
+              <TranslatedText text="Materyal / Kumaş" />
+            </span>
             <p>{product.material ? product.material : "-"}</p>
           </div>
           <div>
-            <span className="font-semibold">Üretim Yeri</span>
+            <span className="font-semibold">
+              <TranslatedText text="Üretim Yeri" />
+            </span>
             <p>{product.origin_country ? product.origin_country : "Türkiye"}</p>
           </div>
           <div>
-            <span className="font-semibold">Kategori / Model</span>
+            <span className="font-semibold">
+              <TranslatedText text="Kategori / Model" />
+            </span>
             <p>{product.type ? product.type.value : "-"}</p>
           </div>
         </div>
         <div className="flex flex-col gap-y-4">
           <div>
-            <span className="font-semibold">Ağırlık / Gramaj</span>
+            <span className="font-semibold">
+              <TranslatedText text="Ağırlık / Gramaj" />
+            </span>
             <p>{product.weight ? `${product.weight} gsm` : "-"}</p>
           </div>
           <div>
-            <span className="font-semibold">Ölçüler</span>
+            <span className="font-semibold">
+              <TranslatedText text="Ölçüler" />
+            </span>
             <p>
               {product.length && product.width && product.height
                 ? `${product.length} x ${product.width} x ${product.height} cm`
@@ -85,18 +97,22 @@ const ShippingInfoTab = () => {
         <div className="flex items-start gap-x-2">
           <FastDelivery />
           <div>
-            <span className="font-semibold">Hızlı Teslimat</span>
+            <span className="font-semibold">
+              <TranslatedText text="Hızlı Teslimat" />
+            </span>
             <p className="max-w-sm">
-              Siparişiniz 2-4 iş günü içerisinde özenle paketlenip adresinize teslim edilir.
+              <TranslatedText text="Siparişiniz 2-4 iş günü içerisinde özenle paketlenip adresinize teslim edilir." />
             </p>
           </div>
         </div>
         <div className="flex items-start gap-x-2">
           <Refresh />
           <div>
-            <span className="font-semibold">Kolay Değişim</span>
+            <span className="font-semibold">
+              <TranslatedText text="Kolay Değişim" />
+            </span>
             <p className="max-w-sm">
-              Beden uyumsuzluğunda 14 gün içerisinde hızlı değişim imkânı.
+              <TranslatedText text="Beden uyumsuzluğunda 14 gün içerisinde hızlı değişim imkânı." />
             </p>
           </div>
         </div>
@@ -105,7 +121,8 @@ const ShippingInfoTab = () => {
           <div>
             <span className="font-semibold">Güvenli İade</span>
             <p className="max-w-sm">
-              Kişiselleştirilmemiş ürünlerde koşulsuz iade hakkı ve hızlı ücret iadesi.
+              Kişiselleştirilmemiş ürünlerde koşulsuz iade hakkı ve hızlı ücret
+              iadesi.
             </p>
           </div>
         </div>

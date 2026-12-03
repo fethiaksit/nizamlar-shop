@@ -270,12 +270,13 @@ export function validateGangSheetLayout(
  * Deterministic shelf-packing auto-nesting algorithm (largest height first,
  * maintaining exact safe margins and minimum inter-item gaps).
  */
-export function autoPlaceGangSheetItems(
+function packGangSheetItems(
   items: GangSheetItemPlacement[],
   options: {
     sheetWidthIn: number
     minMarginIn: number
     minGapIn: number
+    tryRotation?: boolean
   }
 ): {
   placedItems: GangSheetItemPlacement[]
@@ -317,19 +318,15 @@ export function autoPlaceGangSheetItems(
   for (const entry of indexed) {
     let wMils = entry.boxWMils
     let hMils = entry.boxHMils
-    let nextItem = { ...entry.item }
+    const nextItem = { ...entry.item }
 
     // Clamp item if wider than printable roll width
-    if (wMils > maxContentWMils) {
-      const ratio = maxContentWMils / wMils
-      nextItem = {
-        ...nextItem,
-        rotationDeg: 0,
-        widthIn: fromMils(Math.floor(toMils(nextItem.widthIn) * ratio)),
-        heightIn: fromMils(Math.floor(toMils(nextItem.heightIn) * ratio)),
-      }
-      wMils = toMils(nextItem.widthIn)
-      hMils = toMils(nextItem.heightIn)
+    // Preserve customer dimensions. Rotate only when it fits or reduces shelf height.
+    if (hMils <= maxContentWMils && (wMils > maxContentWMils || (options.tryRotation && hMils > wMils && hMils <= maxContentWMils))) {
+      nextItem.rotationDeg = normalizeRotationDeg(nextItem.rotationDeg + 90)
+      const rotated = getRotatedBoundingBox({ ...nextItem, xIn: 0, yIn: 0 })
+      wMils = toMils(rotated.widthIn)
+      hMils = toMils(rotated.heightIn)
     }
 
     if (
@@ -554,4 +551,10 @@ export function redoGangSheetHistory(
     ...history,
     index: history.index + 1,
   }
+}
+
+export function autoPlaceGangSheetItems(items: Parameters<typeof packGangSheetItems>[0], options: Omit<Parameters<typeof packGangSheetItems>[1], "tryRotation">) {
+  const original = packGangSheetItems(items, options)
+  const rotated = packGangSheetItems(items, { ...options, tryRotation: true })
+  return rotated.requiredLengthIn < original.requiredLengthIn ? rotated : original
 }

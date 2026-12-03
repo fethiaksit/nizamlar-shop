@@ -1,3 +1,4 @@
+import { resolveDtfFixedPrice } from "../../modules/dtf_commerce/regional-pricing"
 import {
   createStep,
   createWorkflow,
@@ -7,7 +8,7 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule } from "../../modules/dtf_commerce/regional-pricing"
 import {
   calculateDtfTransferQuote,
   verifyDtfQuoteSignature,
@@ -31,17 +32,14 @@ export interface CreateShopifyDtfCheckoutWorkflowInput {
 const createShopifyDtfCheckoutStep = createStep(
   "create-shopify-dtf-checkout",
   async (input: CreateShopifyDtfCheckoutWorkflowInput, { container }) => {
+    if ((input.productType === "custom_dtf" || input.productType === "gang_sheet") && !input.designAssetId) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "A saved print file is required for custom DTF orders")
+    }
     const dtfService = container.resolve<DtfCommerceModuleService>(
       DTF_COMMERCE_MODULE
     )
 
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const rule = await loadRegionalDtfRule(dtfService, "USD")
 
     let bundleBasePriceCents: number | undefined
     if (input.productType === "dtf_bundle") {
@@ -49,7 +47,7 @@ const createShopifyDtfCheckoutStep = createStep(
         { product_type: "dtf_bundle", is_published: true },
         { take: 1 }
       )
-      bundleBasePriceCents = Number(bundleSpecs[0]?.base_price_cents || 2490)
+      bundleBasePriceCents = resolveDtfFixedPrice(bundleSpecs[0] || { base_price_cents: 0 }, rule.currency_code)
     }
 
     const verifiedQuote = calculateDtfTransferQuote(

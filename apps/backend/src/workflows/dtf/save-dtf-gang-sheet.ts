@@ -1,3 +1,5 @@
+import { renderGangSheetSegments } from "../../modules/dtf_commerce/segmented-render"
+import { verifyGangSheetOriginals, type GangSheetOriginal } from "../../modules/dtf_commerce/gang-sheet-originals"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
@@ -10,7 +12,7 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { DTF_COMMERCE_MODULE } from "../../modules/dtf_commerce"
 import type DtfCommerceModuleService from "../../modules/dtf_commerce/service"
-import { mapPricingRuleRecord } from "../../modules/dtf_commerce/catalog-defaults"
+import { loadRegionalDtfRule, resolveDtfCurrency } from "../../modules/dtf_commerce/regional-pricing"
 import {
   validateGangSheetLayout,
   type GangSheetItemPlacement,
@@ -22,12 +24,16 @@ import {
 } from "../../modules/dtf_commerce/pricing"
 
 export interface SaveDtfGangSheetWorkflowInput {
+  originals: GangSheetOriginal[]
+  customerId?: string
+  countryCode?: string
   productHandle?: string
   sheetWidthIn?: number
   sheetLengthIn: number
   quantity: number
   items: GangSheetItemPlacement[]
-  productionPrintPngBase64: string
+  renderMode?: "client_png" | "server_segmented"
+  productionPrintPngBase64?: string
   previewGarmentColor?: string
   allowLowDpi?: boolean
 }
@@ -44,14 +50,9 @@ const saveDtfGangSheetStep = createStep(
       DTF_COMMERCE_MODULE
     )
 
-    const activeRules = await dtfService.listDtfPricingRules(
-      { is_active: true },
-      { take: 1 }
-    )
-    const rule = mapPricingRuleRecord(
-      (activeRules[0] as unknown as Record<string, unknown>) || null
-    )
+    const rule = await loadRegionalDtfRule(dtfService, resolveDtfCurrency(input.countryCode), input.customerId)
 
+    const originals = verifyGangSheetOriginals(input.originals, input.items)
     const sheetWidthIn = input.sheetWidthIn || rule.gang_sheet_width_in
     if (Math.abs(sheetWidthIn - rule.gang_sheet_width_in) > 0.05) {
       throw new MedusaError(
@@ -97,18 +98,10 @@ const saveDtfGangSheetStep = createStep(
       )
     }
 
-    const stripped = input.productionPrintPngBase64
-      .replace(/^data:[^;]+;base64,/, "")
-      .trim()
-    const productionBuffer = Buffer.from(stripped, "base64")
-    const productionMeta = inspectArtworkBuffer(productionBuffer, "image/png")
-
-    if (!productionMeta.hasTransparency) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        "Gang sheet production file must be an RGBA PNG with transparent background"
-      )
-    }
+    const serverSegmented = input.renderMode === "server_segmented"
+    const productionBuffer = serverSegmented ? null : Buffer.from((input.productionPrintPngBase64 || "").replace(/^data:[^;]+;base64,/, "").trim(), "base64")
+    const productionMeta = productionBuffer ? inspectArtworkBuffer(productionBuffer, "image/png") : { pixelWidth: Math.round(sheetWidthIn * rule.target_dpi), pixelHeight: Math.round(input.sheetLengthIn * rule.target_dpi), hasTransparency: true }
+    if (!productionMeta.hasTransparency) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Gang sheet production file must have a transparent background")
 
     const quote = calculateDtfTransferQuote(
       {
@@ -122,9 +115,9 @@ const saveDtfGangSheetStep = createStep(
       rule
     )
 
-    const minEffectiveDpi = Math.min(
-      ...validationReport.items.map((i) => i.effectiveDpi)
-    )
+    const productionDpi = Math.min(productionMeta.pixelWidth / sheetWidthIn, productionMeta.pixelHeight / input.sheetLengthIn)
+    if (productionDpi < rule.min_acceptable_dpi && !input.allowLowDpi) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Production PNG resolution is below the configured minimum DPI")
+    const minEffectiveDpi = Math.floor(Math.min(productionDpi, ...validationReport.items.map((i) => i.effectiveDpi)))
 
     const fileToken = `gang_${crypto.randomBytes(12).toString("hex")}`
     const productionDir = path.resolve(
@@ -142,19 +135,27 @@ const saveDtfGangSheetStep = createStep(
       layoutsDir,
       `${fileToken}_gang_sheet_manifest.json`
     )
-    const productionPath = path.join(
+    let productionPath = path.join(
       productionDir,
-      `${fileToken}_gang_sheet_300dpi_transparent.png`
+      `${fileToken}_gang_sheet_transparent.png`
     )
 
     const writtenPaths: string[] = []
     try {
+      const sourceManifest = originals.map((source, index) => {
+        const ext = source.metadata.mimeType === "image/svg+xml" ? ".svg" : source.metadata.mimeType === "image/jpeg" ? ".jpg" : source.metadata.mimeType === "image/webp" ? ".webp" : ".png"
+        const sourcePath = path.join(layoutsDir, `${fileToken}_source_${index}${ext}`)
+        fs.writeFileSync(sourcePath, source.buffer)
+        writtenPaths.push(sourcePath)
+        return { artworkId: source.artworkId, fileName: source.fileName, path: sourcePath, ...source.metadata }
+      })
       fs.writeFileSync(
         layoutManifestPath,
         JSON.stringify(
           {
             sheetWidthIn,
             sheetLengthIn: input.sheetLengthIn,
+            originals: sourceManifest,
             items: input.items,
             validationReport,
           },
@@ -164,8 +165,17 @@ const saveDtfGangSheetStep = createStep(
       )
       writtenPaths.push(layoutManifestPath)
 
-      fs.writeFileSync(productionPath, productionBuffer)
-      writtenPaths.push(productionPath)
+      let segmentCount = 1
+      if (serverSegmented) {
+        const segmentDirectory = path.join(productionDir, `${fileToken}_segments`)
+        writtenPaths.push(segmentDirectory)
+        const rendered = await renderGangSheetSegments({ items: input.items, originals, sheetWidthIn, sheetLengthIn: input.sheetLengthIn, targetDpi: rule.target_dpi, outputDirectory: segmentDirectory })
+        productionPath = rendered.archivePath
+        segmentCount = rendered.segmentCount
+      } else if (productionBuffer) {
+        fs.writeFileSync(productionPath, productionBuffer)
+        writtenPaths.push(productionPath)
+      }
 
       const initialSig = signDtfQuote(quote)
       const created = await dtfService.createDtfDesignAssets({
@@ -181,8 +191,8 @@ const saveDtfGangSheetStep = createStep(
         pixel_height: productionMeta.pixelHeight,
         effective_dpi: minEffectiveDpi,
         has_transparency: true,
-        file_mime_type: "image/png",
-        original_file_name: `gang-sheet-${sheetWidthIn}x${input.sheetLengthIn}in.png`,
+        file_mime_type: serverSegmented ? "application/gzip" : "image/png",
+        original_file_name: `gang-sheet-${sheetWidthIn}x${input.sheetLengthIn}in${serverSegmented ? ".tar.gz" : ".png"}`,
         preview_garment_color: input.previewGarmentColor || null,
         original_asset_path: layoutManifestPath,
         production_asset_path: productionPath,
@@ -192,6 +202,8 @@ const saveDtfGangSheetStep = createStep(
           sheetWidthIn,
           sheetLengthIn: input.sheetLengthIn,
           itemCount: input.items.length,
+          renderMode: serverSegmented ? "server_segmented" : "client_png",
+          segmentCount,
           utilizationPercent: validationReport.utilizationPercent,
           printerRipVerified: rule.printer_rip_verified,
           items: input.items,
@@ -239,7 +251,7 @@ const saveDtfGangSheetStep = createStep(
     } catch (err) {
       for (const p of writtenPaths) {
         try {
-          if (fs.existsSync(p)) fs.unlinkSync(p)
+          if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true })
         } catch {
           // Ignore cleanup failure
         }
@@ -251,7 +263,7 @@ const saveDtfGangSheetStep = createStep(
     if (!compensation) return
     for (const p of compensation.writtenPaths) {
       try {
-        if (fs.existsSync(p)) fs.unlinkSync(p)
+        if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true })
       } catch {
         // Ignore cleanup failure
       }

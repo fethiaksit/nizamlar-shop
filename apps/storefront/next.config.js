@@ -13,6 +13,7 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
  */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { serverActions: { bodySizeLimit: "45mb" } },
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   async headers() {
     return [
@@ -29,6 +30,10 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        {
+          source: "/medusa-static/:path*",
+          destination: `${process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"}/static/:path*`,
+        },
         {
           source: "/:countryCode/products/:handle([^/.]+).md",
           destination: "/:countryCode/products/:handle/markdown",

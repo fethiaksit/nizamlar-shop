@@ -15,7 +15,7 @@ export async function notifyStorefrontSync(options: StorefrontSyncOptions = {}):
   const storefrontUrl = process.env.STOREFRONT_URL || "http://localhost:8000"
   const secret = process.env.REVALIDATION_SECRET || "nizamlar_revalidate_secret_2026"
 
-  const tags = new Set<string>(["products", "site-content"])
+  const tags = new Set<string>(["products", "site-content", "navigation", "categories"])
   if (options.tags) {
     options.tags.forEach((t) => tags.add(t))
   }
@@ -26,7 +26,18 @@ export async function notifyStorefrontSync(options: StorefrontSyncOptions = {}):
     tags.add(`product-${options.productId}`)
   }
 
-  const paths = new Set<string>(["/", "/tr", "/store", "/tr/store"])
+  const paths = new Set<string>([
+    "/",
+    "/tr",
+    "/us",
+    "/store",
+    "/tr/store",
+    "/us/store",
+    "/tr/dtf",
+    "/us/dtf",
+    "/tr/textiles",
+    "/us/textiles",
+  ])
   if (options.handle) {
     paths.add(`/products/${options.handle}`)
     paths.add(`/tr/products/${options.handle}`)

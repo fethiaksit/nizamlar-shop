@@ -1,4 +1,6 @@
 export interface UploadedSheetArtwork {
+  originalDataUrl?: string
+  originalMimeType?: string
   id: string
   fileName: string
   mimeType: string
@@ -206,12 +208,13 @@ export function validateClientGangSheet(
   }
 }
 
-export function autoNestClientGangSheet(
+function packGangSheetItems(
   items: GangSheetCanvasItem[],
   options: {
     sheetWidthIn: number
     minMarginIn: number
     minGapIn: number
+    tryRotation?: boolean
   },
 ): {
   placedItems: GangSheetCanvasItem[]
@@ -251,18 +254,14 @@ export function autoNestClientGangSheet(
   for (const entry of indexed) {
     let wMils = entry.boxWMils
     let hMils = entry.boxHMils
-    let nextItem = { ...entry.item }
+    const nextItem = { ...entry.item }
 
-    if (wMils > maxContentWMils) {
-      const ratio = maxContentWMils / wMils
-      nextItem = {
-        ...nextItem,
-        rotationDeg: 0,
-        widthIn: fromMils(Math.floor(toMils(nextItem.widthIn) * ratio)),
-        heightIn: fromMils(Math.floor(toMils(nextItem.heightIn) * ratio)),
-      }
-      wMils = toMils(nextItem.widthIn)
-      hMils = toMils(nextItem.heightIn)
+    // Preserve customer dimensions. Rotate only when it fits or reduces shelf height.
+    if (hMils <= maxContentWMils && (wMils > maxContentWMils || (options.tryRotation && hMils > wMils && hMils <= maxContentWMils))) {
+      nextItem.rotationDeg = normalizeRotationDeg(nextItem.rotationDeg + 90)
+      const rotated = getRotatedBoundingBox({ ...nextItem, xIn: 0, yIn: 0 })
+      wMils = toMils(rotated.widthIn)
+      hMils = toMils(rotated.heightIn)
     }
 
     if (cursorX > marginMils && cursorX + wMils > sheetWMils - marginMils) {
@@ -388,7 +387,7 @@ export async function exportGangSheetTransparentPng({
   sheetWidthIn,
   sheetLengthIn,
   targetDpi = 300,
-  maxCanvasSidePx = 6600,
+  maxCanvasSidePx = 16384,
 }: {
   items: GangSheetCanvasItem[]
   sheetWidthIn: number
@@ -398,10 +397,11 @@ export async function exportGangSheetTransparentPng({
 }): Promise<{ dataUrl: string; pixelWidth: number; pixelHeight: number }> {
   const idealW = Math.max(200, Math.round(sheetWidthIn * targetDpi))
   const idealH = Math.max(200, Math.round(sheetLengthIn * targetDpi))
-  const scale = Math.min(1, maxCanvasSidePx / Math.max(idealW, idealH))
-
-  const pixelWidth = Math.max(200, Math.round(idealW * scale))
-  const pixelHeight = Math.max(200, Math.round(idealH * scale))
+  if (idealW > maxCanvasSidePx || idealH > maxCanvasSidePx || idealW * idealH > 60_000_000) {
+    throw new Error("Print exceeds safe browser export limits. Split the sheet or request production support; resolution has not been reduced.")
+  }
+  const pixelWidth = idealW
+  const pixelHeight = idealH
   const pxPerInX = pixelWidth / sheetWidthIn
   const pxPerInY = pixelHeight / sheetLengthIn
 
@@ -445,4 +445,10 @@ export async function exportGangSheetTransparentPng({
     pixelWidth,
     pixelHeight,
   }
+}
+
+export function autoNestClientGangSheet(items: Parameters<typeof packGangSheetItems>[0], options: Omit<Parameters<typeof packGangSheetItems>[1], "tryRotation">) {
+  const original = packGangSheetItems(items, options)
+  const rotated = packGangSheetItems(items, { ...options, tryRotation: true })
+  return rotated.requiredLengthIn < original.requiredLengthIn ? rotated : original
 }

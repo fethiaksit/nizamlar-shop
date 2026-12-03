@@ -1,5 +1,7 @@
 "use client"
 
+import { TranslatedText } from "@lib/i18n/client"
+
 import { Button, Heading } from "@modules/common/components/ui"
 
 import CartTotals from "@modules/common/components/cart-totals"
@@ -28,7 +30,7 @@ const Summary = ({ cart }: SummaryProps) => {
   return (
     <div className="flex flex-col gap-y-4">
       <Heading level="h2" className="text-[2rem] leading-[2.75rem]">
-        Sipariş Özeti
+        <TranslatedText text="Sipariş Özeti" />
       </Heading>
       <DiscountCode cart={cart} />
       <Divider />
@@ -37,7 +39,9 @@ const Summary = ({ cart }: SummaryProps) => {
         href={"/checkout?step=" + step}
         data-testid="checkout-button"
       >
-        <Button className="w-full h-10">Ödemeye Geç</Button>
+        <Button className="w-full h-10">
+          <TranslatedText text="Ödemeye Geç" />
+        </Button>
       </LocalizedClientLink>
     </div>
   )

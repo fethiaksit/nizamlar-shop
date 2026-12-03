@@ -155,7 +155,7 @@ export function mapPricingRuleRecord(
   }
   return {
     code: String(row.code || DEFAULT_DTF_PRICING_RULE.code),
-    currency_code: "USD",
+    currency_code: row.currency_code === "TRY" ? "TRY" : "USD",
     rate_per_sq_inch_cents: Number(
       row.rate_per_sq_inch_cents ?? DEFAULT_DTF_PRICING_RULE.rate_per_sq_inch_cents
     ),
@@ -186,9 +186,10 @@ export function mapPricingRuleRecord(
       row.min_acceptable_dpi ?? DEFAULT_DTF_PRICING_RULE.min_acceptable_dpi
     ),
     printer_rip_verified: Boolean(row.printer_rip_verified),
+    meter_tiers: (row.gang_sheet_lengths_json as { meter_tiers?: DtfPricingRuleConfig["meter_tiers"] } | undefined)?.meter_tiers || [],
     gang_sheet_lengths: Array.isArray(row.gang_sheet_lengths_json)
       ? (row.gang_sheet_lengths_json as GangSheetLengthTier[])
-      : DEFAULT_DTF_PRICING_RULE.gang_sheet_lengths,
+      : ((row.gang_sheet_lengths_json as { tiers?: GangSheetLengthTier[] })?.tiers || DEFAULT_DTF_PRICING_RULE.gang_sheet_lengths),
     quantity_tiers: Array.isArray(row.quantity_tiers_json)
       ? (row.quantity_tiers_json as QuantityDiscountTier[])
       : DEFAULT_DTF_PRICING_RULE.quantity_tiers,

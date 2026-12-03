@@ -1,4 +1,7 @@
 "use client"
+
+import { TranslatedText } from "@lib/i18n/client"
+
 import { Radio, RadioGroup } from "@headlessui/react"
 import { setShippingMethod } from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
@@ -163,9 +166,7 @@ const Shipping: React.FC<ShippingProps> = ({
                 !isOpen && cart.shipping_methods?.length === 0,
             }
           )}
-        >
-          Teslimat & Kargo
-          {!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && (
+        ><TranslatedText text="Teslimat & Kargo" />{!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && (
             <CheckCircleSolid />
           )}
         </Heading>
@@ -178,9 +179,7 @@ const Shipping: React.FC<ShippingProps> = ({
                 onClick={handleEdit}
                 className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
                 data-testid="edit-delivery-button"
-              >
-                Düzenle
-              </button>
+              ><TranslatedText text="Düzenle" /></button>
             </Text>
           )}
       </div>
@@ -188,12 +187,8 @@ const Shipping: React.FC<ShippingProps> = ({
         <>
           <div className="grid">
             <div className="flex flex-col">
-              <span className="font-medium txt-medium text-ui-fg-base">
-                Kargo Yöntemi
-              </span>
-              <span className="mb-4 text-ui-fg-muted txt-medium">
-                Siparişinizin nasıl teslim edilmesini istersiniz?
-              </span>
+              <span className="font-medium txt-medium text-ui-fg-base"><TranslatedText text="Kargo Yöntemi" /></span>
+              <span className="mb-4 text-ui-fg-muted txt-medium"><TranslatedText text="Siparişinizin nasıl teslim edilmesini istersiniz?" /></span>
             </div>
             <div data-testid="delivery-options-container">
               <div className="pb-8 md:pt-0 pt-2">
@@ -225,9 +220,7 @@ const Shipping: React.FC<ShippingProps> = ({
                         <MedusaRadio
                           checked={showPickupOptions === PICKUP_OPTION_ON}
                         />
-                        <span className="text-base-regular">
-                          Pick up your order
-                        </span>
+                        <span className="text-base-regular"><TranslatedText text="Pick up your order" /></span>
                       </div>
                       <span className="justify-self-end text-ui-fg-base">
                         -
@@ -301,12 +294,8 @@ const Shipping: React.FC<ShippingProps> = ({
           {showPickupOptions === PICKUP_OPTION_ON && (
             <div className="grid">
               <div className="flex flex-col">
-                <span className="font-medium txt-medium text-ui-fg-base">
-                  Store
-                </span>
-                <span className="mb-4 text-ui-fg-muted txt-medium">
-                  Choose a store near you
-                </span>
+                <span className="font-medium txt-medium text-ui-fg-base"><TranslatedText text="Store" /></span>
+                <span className="mb-4 text-ui-fg-muted txt-medium"><TranslatedText text="Choose a store near you" /></span>
               </div>
               <div data-testid="delivery-options-container">
                 <div className="pb-8 md:pt-0 pt-2">
@@ -378,9 +367,7 @@ const Shipping: React.FC<ShippingProps> = ({
               isLoading={isLoading}
               disabled={!cart.shipping_methods?.[0]}
               data-testid="submit-delivery-option-button"
-            >
-              Ödeme Adımına Geç
-            </Button>
+            ><TranslatedText text="Ödeme Adımına Geç" /></Button>
           </div>
         </>
       ) : (
@@ -388,9 +375,7 @@ const Shipping: React.FC<ShippingProps> = ({
           <div className="text-small-regular">
             {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
               <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Seçilen Kargo
-                </Text>
+                <Text className="txt-medium-plus text-ui-fg-base mb-1"><TranslatedText text="Seçilen Kargo" /></Text>
                 <Text className="txt-medium text-ui-fg-subtle">
                   {cart.shipping_methods!.at(-1)!.name}{" "}
                   {convertToLocale({
