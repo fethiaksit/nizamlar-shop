@@ -17,5 +17,8 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/dtf_commerce",
     },
+    {
+      resolve: "./src/modules/three-d-gallery",
+    },
   ],
 })

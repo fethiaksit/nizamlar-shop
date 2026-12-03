@@ -31,6 +31,10 @@ const nextConfig = {
     return {
       beforeFiles: [
         {
+          source: "/medusa-static/:path*",
+          destination: `${process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"}/static/:path*`,
+        },
+        {
           source: "/:countryCode/products/:handle([^/.]+).md",
           destination: "/:countryCode/products/:handle/markdown",
         },

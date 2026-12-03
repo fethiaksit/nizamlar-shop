@@ -69,6 +69,7 @@ export default function HomeBrandExperience({
   const sectionRef = useRef<HTMLElement>(null)
   const [nearViewport, setNearViewport] = useState(false)
   const [webglAvailable, setWebglAvailable] = useState<boolean | null>(null)
+  const [galleryGarments, setGalleryGarments] = useState<ClothesRackItem[] | null>(null)
 
   useEffect(() => {
     setWebglAvailable(supportsWebGL())
@@ -90,6 +91,43 @@ export default function HomeBrandExperience({
     observer.observe(section)
     return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (!nearViewport) return
+    const controller = new AbortController()
+    const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+    fetch(`${backendUrl}/store/3d-gallery`, {
+      cache: "no-store",
+      signal: controller.signal,
+      headers: publishableKey ? { "x-publishable-api-key": publishableKey } : undefined,
+    })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Gallery unavailable")))
+      .then((payload: { designs?: Array<Record<string, unknown>> }) => {
+        const items = (payload.designs || []).map((design) => {
+          const textureUrl = new URL(String(design.textureUrl), backendUrl)
+          const image = textureUrl.origin === new URL(backendUrl).origin && textureUrl.pathname.startsWith("/static/")
+            ? `/medusa-static/${textureUrl.pathname.slice("/static/".length)}`
+            : textureUrl.toString()
+          return ({
+          name: String(design.title),
+          kind: (design.garmentModel === "crewneck" || design.garmentModel === "sweater" ? design.garmentModel : "tee") as "tee" | "crewneck" | "sweater",
+          colour: String(design.garmentColor || "#222325"),
+          image,
+          imagePlacement: {
+            side: design.printSide === "back" ? "back" as const : "front" as const,
+            x: Number(design.printPositionX || 0),
+            y: Number(design.printPositionY || 0),
+            scale: Number(design.printScale || 1),
+            rotation: Number(design.printRotation || 0),
+          },
+          })
+        })
+        setGalleryGarments(items.length ? items : null)
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [nearViewport])
 
   const copy = useMemo(
     () =>
@@ -113,6 +151,7 @@ export default function HomeBrandExperience({
     <section
       ref={sectionRef}
       data-testid="home-dimaac-rack"
+      data-gallery-source={galleryGarments ? "dynamic" : "fallback"}
       aria-label={copy.title}
       className="relative w-full overflow-hidden bg-[#222325] text-[#F3EFE7]"
     >
@@ -145,7 +184,8 @@ export default function HomeBrandExperience({
           </div>
         ) : nearViewport && webglAvailable ? (
           <ClothesRack
-            items={garments}
+            key={(galleryGarments || garments).map((item) => `${item.name}:${item.image || "decorative"}`).join("|")}
+            items={galleryGarments || garments}
             theme="dark"
             restAngle={52}
             gap={10}
