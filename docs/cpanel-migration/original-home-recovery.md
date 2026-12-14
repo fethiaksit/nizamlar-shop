@@ -1,0 +1,5 @@
+# Original local home recovery — 14 December 2026
+Source: user export nizamlar-original-export-20261214-233042.zip.
+Restored: actual five original WebP files; original TransferFilm machine position CSS; original DTF homepage structure, Turkish copy and cards; original HomeShop interaction and stylesheet; latest rack renderer and photo garment engine. Next Image and Next route dependencies are replaced with native Vite image imports and existing preview section links. Shopify product data is read from existing products.php, and product links open the existing variant/collection card. No database, payment, secrets, production orders, or corporate site files are changed.
+Missing: local Medusa database and uploaded/managed product/rack media, full original product-detail routes, Next/Medusa server modules, pricing, secure production file storage, customer accounts, administration, ERP and Shopify sync. The existing DTF preview editor and 3D studio are retained. The original managed rack is represented by its existing example garments until its data can be restored.
+No claim of visual equivalence or production readiness is made until browser tests.

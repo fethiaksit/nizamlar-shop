@@ -22,6 +22,7 @@ import { createWardrobe, type Garment, type GarmentSpec, type GarmentTextures, t
 export type ClothesRackItem = GarmentSpec & {
   /** The product name: the caption under the facing garment and the title in the detail view. */
   name: string;
+  categoryLabel?: string;
 };
 
 export type ClothesRackProps = {
@@ -220,6 +221,7 @@ export function ClothesRack({
   const dark = theme ? theme === "dark" : systemDark;
 
   const [failed, setFailed] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
   // True while the GPU has taken the WebGL context away; a restore rebuilds the scene (generation bumps the effect)
   const [lost, setLost] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -270,6 +272,7 @@ export function ClothesRack({
     const list = itemsRef.current;
     if (list.length === 0) return;
     setFailed(false);
+    setPhotoError(false);
 
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -314,7 +317,7 @@ export function ClothesRack({
 
     // ----- the rack scene -----
     const fabricScans = texturesRef.current ?? {};
-    const wardrobe: Wardrobe = createWardrobe(renderer, fabricScans);
+    const wardrobe: Wardrobe = createWardrobe(renderer, fabricScans, list.flatMap((item) => item.photo ? [item.photo] : []));
     const scene = new THREE.Scene();
     // the light goes in once the textures have settled (see buildSome)
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
@@ -487,6 +490,7 @@ export function ClothesRack({
     function setActive(index: number) {
       if (!built || index === active) return;
       active = index;
+      host!.dataset.rackActive = String(index);
       // a hand over a garment says it can be opened
       canvas.style.cursor = index >= 0 && settings.current.detail ? "pointer" : "";
       setActiveIdx(index);
@@ -522,7 +526,7 @@ export function ClothesRack({
     }
 
     // A mouse, or a pen that is hovering with no button down, points; touch and a pen on the glass drag
-    const isPointing = (event: PointerEvent) => event.pointerType === "mouse" || (event.pointerType === "pen" && event.buttons === 0);
+    const isPointing = (event: PointerEvent) => (event.pointerType === "mouse" || event.pointerType === "pen") && event.buttons === 0;
 
     function onPointerMove(event: PointerEvent) {
       if (openRef.current || closing) return;
@@ -552,7 +556,8 @@ export function ClothesRack({
 
     function onPointerDown(event: PointerEvent) {
       if (openRef.current) return;
-      if (isPointing(event) || event.pointerType === "mouse") return;
+      if (isPointing(event) || (event.pointerType === "mouse" && event.button !== 0)) return;
+      hovering = false;
       // A second finger must not take over from the first
       if (touchId !== null || !event.isPrimary) return;
       touchId = event.pointerId;
@@ -579,7 +584,7 @@ export function ClothesRack({
 
     function onPointerUp(event: PointerEvent) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      const touchLike = event.pointerType === "touch" || (event.pointerType === "pen" && touchId === event.pointerId);
+      const touchLike = event.pointerType === "touch" || ((event.pointerType === "pen" || event.pointerType === "mouse") && touchId === event.pointerId);
       if (touchLike) {
         if (touchId !== event.pointerId) return;
         touchId = null;
@@ -610,7 +615,7 @@ export function ClothesRack({
     }
 
     function onPointerLeave(event: PointerEvent) {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType === "touch" || dragging) return;
       hovering = false;
       // Going onto the pill keeps the garment facing (the pill is for it); the detail layer covers the canvas, which fires a leave too
       const next = event.relatedTarget as Node | null;
@@ -622,6 +627,7 @@ export function ClothesRack({
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerCancel);
+    canvas.addEventListener("lostpointercapture", onPointerCancel);
     canvas.addEventListener("pointerleave", onPointerLeave);
 
     // ----- caption under the hem of the facing garment -----
@@ -807,6 +813,7 @@ export function ClothesRack({
       canvas: HTMLCanvasElement;
     };
     let detailState: DetailState | null = null;
+    function onDetailPhotoReady() { if (alive) { sizeDetail(); wake(); } }
     let detailIdx = 0;
     let closeTimer = 0;
     let disposeTimer = 0;
@@ -822,6 +829,7 @@ export function ClothesRack({
     };
 
     function fadeStage(to: number, seconds: number, ease: string) {
+      if (settings.current.reducedMotion) { stageBox!.style.transition = "none"; stageBox!.style.opacity = String(to); return; }
       // Set from the top each time, so a swap restarts its fade instead of snapping
       // A fade in starts from 0; a fade out starts from wherever the opacity is now (it may still be fading in)
       const from = to === 1 ? "0" : String(parseFloat(getComputedStyle(stageBox!).opacity) || 0);
@@ -851,7 +859,8 @@ export function ClothesRack({
       // the stage is drawn in passes (solid garments, then each fading one), so it is cleared by hand
       r.autoClear = false;
       c.addEventListener("webglcontextlost", onDetailLost);
-      const w = createWardrobe(r, fabricScans);
+      c.addEventListener("rack-photo-ready", onDetailPhotoReady);
+      const w = createWardrobe(r, fabricScans, list.flatMap((item) => item.photo ? [item.photo] : []));
       const sc = new THREE.Scene();
       sc.environment = w.environment;
       w.addLights(sc);
@@ -871,6 +880,7 @@ export function ClothesRack({
       if (!d) return;
       detailState = null;
       d.canvas.removeEventListener("webglcontextlost", onDetailLost);
+      d.canvas.removeEventListener("rack-photo-ready", onDetailPhotoReady);
       for (const s of d.shown.slice()) dropShown(d, s);
       for (const g of d.ready.values()) g.dispose();
       d.ready.clear();
@@ -1172,6 +1182,7 @@ export function ClothesRack({
       const dt = Math.min(0.05, Math.max(0.001, (now - (last || now - 16)) / 1000));
       last = now;
       const busy = stepRack(dt);
+      host!.dataset.rackPan = view.panX.toFixed(4);
       const staging = stepStage(dt);
       // Things moved, so the garment under a resting pointer may have changed
       if (hovering && !keyLead && !openRef.current && !closing) setActive(pick(hoverX, hoverY));
@@ -1217,6 +1228,10 @@ export function ClothesRack({
 
     // The garments are built a couple per animation frame while the canvas is still hidden, so the page never freezes;
     // when the last one is in, the first layout snaps and the canvas fades in
+    const onPhotoReady = () => { if (alive && built) { needsSnap = true; resize(); wake(); } };
+    canvas.addEventListener("rack-photo-ready", onPhotoReady);
+    const onPhotoError = () => { if (alive) setPhotoError(true); };
+    canvas.addEventListener("rack-photo-error", onPhotoError);
     let nextToBuild = 0;
     function buildSome() {
       buildRaf = 0;
@@ -1259,6 +1274,8 @@ export function ClothesRack({
     wardrobe.ready.then(begin, begin);
 
     return () => {
+      canvas.removeEventListener("rack-photo-ready", onPhotoReady);
+      canvas.removeEventListener("rack-photo-error", onPhotoError);
       dprQuery?.removeEventListener("change", onDpr);
       window.clearTimeout(waitTimer);
       alive = false;
@@ -1279,6 +1296,7 @@ export function ClothesRack({
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerCancel);
+      canvas.removeEventListener("lostpointercapture", onPointerCancel);
       canvas.removeEventListener("pointerleave", onPointerLeave);
       for (const e of entries) e.garment.dispose();
       railMesh.dispose();
@@ -1454,12 +1472,12 @@ export function ClothesRack({
         ["--cr-grey" as string]: vars.grey,
       }}
     >
-      <div ref={canvasBoxRef} className="absolute inset-0" style={{ opacity: ready ? 1 : 0, transition: "opacity 0.5s ease" }} inert={open}>
+      <div ref={canvasBoxRef} className="absolute inset-0" style={{ opacity: ready ? 1 : 0, transition: reducedMotion ? "none" : "opacity 0.5s ease" }} inert={open}>
         <p
           ref={captionRef}
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 m-0 whitespace-nowrap text-[13px] opacity-0"
-          style={{ color: "color-mix(in srgb, var(--cr-ink) 70%, transparent)", transition: "opacity 0.35s ease" }}
+          style={{ color: "color-mix(in srgb, var(--cr-ink) 70%, transparent)", transition: reducedMotion ? "none" : "opacity 0.35s ease" }}
         />
       </div>
 
@@ -1477,6 +1495,14 @@ export function ClothesRack({
           >
             Try again
           </button>
+        </div>
+      ) : null}
+
+      {photoError ? <p role="status" className="absolute inset-x-4 top-4 z-[4] text-center text-xs text-[var(--cr-grey)]">Bazı askılık görselleri yüklenemedi. Lütfen yeniden deneyin.</p> : null}
+      {ready && !open && items.length > 1 ? (
+        <div className="absolute inset-x-4 bottom-3 z-[2] flex justify-between pointer-events-none">
+          <button type="button" aria-label="Askılıkta önceki ürün" className={`${pill} pointer-events-auto`} onClick={() => { const current = engineRef.current?.activeIndex() ?? -1; engineRef.current?.setActive((current - 1 + items.length) % items.length); }}>←</button>
+          <button type="button" aria-label="Askılıkta sonraki ürün" className={`${pill} pointer-events-auto`} onClick={() => { const current = engineRef.current?.activeIndex() ?? -1; engineRef.current?.setActive((current + 1) % items.length); }}>→</button>
         </div>
       ) : null}
 
@@ -1509,7 +1535,7 @@ export function ClothesRack({
         <div
           ref={pillRef}
           className="pointer-events-none absolute top-0 left-1/2 z-[1]"
-          style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: "opacity 0.3s ease" }}
+          style={{ transform: "translate(-50%, 70vh)", opacity: ready && !stageOn ? 1 : 0, transition: reducedMotion ? "none" : "opacity 0.3s ease" }}
           inert={open || unavailable}
           aria-hidden={unavailable}
           onPointerLeave={(event) => {
@@ -1545,7 +1571,7 @@ export function ClothesRack({
           }}
         />
         <div ref={stageRef} className="absolute inset-0" style={{ opacity: 0, filter: dark ? "drop-shadow(0 28px 36px rgba(0,0,0,0.55))" : "drop-shadow(0 1px 1.5px rgba(15,23,42,0.16)) drop-shadow(0 28px 36px rgba(15,23,42,0.14))" }} />
-        <div className="absolute inset-0" style={{ opacity: open ? 1 : 0, transition: open ? "opacity 0.25s ease-out" : "opacity 0.15s linear" }}>
+        <div className="absolute inset-0" style={{ opacity: open ? 1 : 0, transition: reducedMotion ? "none" : open ? "opacity 0.25s ease-out" : "opacity 0.15s linear" }}>
           <button
             type="button"
             onClick={() => engineRef.current?.closeDetail()}
@@ -1594,6 +1620,7 @@ export function ClothesRack({
             <span className="text-[13px] text-[var(--cr-grey)]" style={{ fontVariantNumeric: "tabular-nums" }}>
               {String(detailIndex + 1).padStart(2, "0")} / {String(names.length).padStart(2, "0")}
             </span>
+            {shown?.categoryLabel ? <span className="text-[12px] text-[var(--cr-grey)]">{shown.categoryLabel}</span> : null}
             <h3 className="m-0 mb-1 text-[32px] leading-[1.1] font-normal tracking-[-0.02em] text-[var(--cr-ink)]">{shown?.name}</h3>
             {showSelectionAction ? (
               <button type="button" onClick={() => select(detailIndex)} className={pill}>

@@ -1,1 +1,1 @@
-module.exports = {content:['./src/rack/**/*.{tsx,ts}'],corePlugins:{preflight:false},theme:{extend:{}}};
+module.exports = {content:['./src/**/*.{jsx,tsx,ts,js}'],corePlugins:{preflight:false},theme:{extend:{}}};

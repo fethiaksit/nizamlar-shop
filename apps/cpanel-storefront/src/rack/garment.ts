@@ -14,6 +14,7 @@
 // its front faces +z when its turn group has rotation.y = 0. The hook is a swivel: it stays across the rail while
 // the hanger and garment turn under it.
 import * as THREE from "three";
+import { createPhotoGarment, loadRackPhoto, type RackPhotoSpec } from "./photo-garment";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { CLOTH_ROWS } from "./cloth-motion";
@@ -47,6 +48,8 @@ export type GarmentPrint =
   | { kind: "pattern"; colours: string[] };
 
 export type GarmentSpec = {
+  /** An explicitly uploaded whole-garment photo, displayed as 2.5D on the shared physical hanger. */
+  photo?: RackPhotoSpec;
   kind: GarmentKind;
   /** The fabric colour, as a hex string. */
   colour: string;
@@ -1427,7 +1430,7 @@ function releaseKind(kind: GarmentKind) {
 
 // ---------------------------------------------------------------- the wardrobe
 
-export function createWardrobe(renderer: THREE.WebGLRenderer, textures: GarmentTextures = {}): Wardrobe {
+export function createWardrobe(renderer: THREE.WebGLRenderer, textures: GarmentTextures = {}, photos: RackPhotoSpec[] = []): Wardrobe {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const roomLight = pmrem.fromScene(room, 0.04).texture;
@@ -1445,7 +1448,7 @@ export function createWardrobe(renderer: THREE.WebGLRenderer, textures: GarmentT
     if (key === "studio") studioLight = pmrem.fromEquirectangular(t).texture;
     else scans[key] = t;
   };
-  const waiting: Promise<void>[] = [ensureBrandLogos().then(() => undefined)];
+  const waiting: Promise<void>[] = [ensureBrandLogos().then(() => undefined), ...photos.map((photo) => loadRackPhoto(photo.url).then(() => undefined, () => undefined))];
   for (const key of Object.keys(textures) as (keyof GarmentTextures)[]) {
     const url = textures[key];
     if (!url) continue;
@@ -1539,6 +1542,9 @@ export function createWardrobe(renderer: THREE.WebGLRenderer, textures: GarmentT
   }
 
   function garment(spec: GarmentSpec, hangerFinish: HangerFinish, options: { fadeable?: boolean } = {}): Garment {
+    if (spec.photo) return createPhotoGarment(renderer, spec.photo, hangerFinish, {
+      bar: barGeo, block: blockGeo, hook: hookGeo, chrome, environment: strips, looks: HANGER_LOOK,
+    }, Boolean(options.fadeable));
     const k = parts(spec.kind);
     const fabric = fabrics.get(spec.kind)!;
     const object = new THREE.Group();

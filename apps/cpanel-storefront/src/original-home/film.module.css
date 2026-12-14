@@ -1,0 +1,14 @@
+.machine {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 384px);
+  aspect-ratio: 3 / 2;
+  transform: translate(-50%, -50%);
+}
+
+@media (min-width: 640px) {
+  .machine { width: min(100%, 480px); }
+}
+
+.machine.compact { width: min(100%, 216px); }
