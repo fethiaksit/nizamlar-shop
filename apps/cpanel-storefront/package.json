@@ -9,7 +9,9 @@
   "dependencies": {
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/drei": "10.7.9"
   },
   "devDependencies": {
     "vite": "7.2.2",
