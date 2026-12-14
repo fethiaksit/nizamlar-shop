@@ -17,12 +17,13 @@ jobs:
           set -euo pipefail
           php -v
           mkdir -p package
-          for file in health.php products.php cart.php admin.php; do
+          php -l apps/cpanel-api/public/admin.php
+          for file in health.php products.php cart.php; do
             php -l "apps/cpanel-api/public/$file"
             install -m 644 "apps/cpanel-api/public/$file" "package/$file"
           done
           printf '%s\n' "$GITHUB_SHA" > package/REVISION
-          tar -czf nizamlar-shop-api.tar.gz -C package health.php products.php cart.php admin.php REVISION
+          tar -czf nizamlar-shop-api.tar.gz -C package health.php products.php cart.php REVISION
           sha256sum nizamlar-shop-api.tar.gz > nizamlar-shop-api.tar.gz.sha256
       - uses: actions/upload-artifact@v6
         with:
