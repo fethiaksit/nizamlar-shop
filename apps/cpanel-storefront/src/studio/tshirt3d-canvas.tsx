@@ -313,7 +313,7 @@ export default function Tshirt3dCanvas({
 
   return (
     <Canvas
-      camera={{ position: [0, 0, 0], fov: 25 }}
+      camera={{ position: [0, 0.05, 2.45], fov: 25, near: 0.01, far: 100 }}
       dpr={isMobile ? [1, 1.25] : [1, 1.5]}
       frameloop={isVisible ? "always" : "never"}
       gl={{
@@ -325,6 +325,7 @@ export default function Tshirt3dCanvas({
       onCreated={({ gl }) => {
         onCanvasReady?.(gl.domElement)
       }}
+      style={{ width: "100%", height: "100%", minHeight: 320, touchAction: "pan-y" }}
       className="w-full max-w-full h-full transition-all ease-in cursor-grab active:cursor-grabbing"
     >
       <ambientLight intensity={0.78} color="#FFFDF9" />
