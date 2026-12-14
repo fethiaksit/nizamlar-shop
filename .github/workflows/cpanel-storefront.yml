@@ -1,0 +1,74 @@
+name: cPanel storefront
+on:
+  push:
+    branches: [feat/cpanel-shopify-migration]
+    paths:
+      - 'apps/cpanel-storefront/**'
+      - '.github/workflows/cpanel-storefront.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Build isolated frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK=$(mktemp -d)
+          cp -R apps/cpanel-storefront/. "$WORK/"
+          cd "$WORK"
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+          npm run build
+          test -s dist/index.html
+          grep -q 'noindex' dist/index.html
+          printf '%s\n' "$GITHUB_SHA" > dist/REVISION
+          cd dist
+          tar -czf "$GITHUB_WORKSPACE/nizamlar-shop-frontend.tar.gz" index.html REVISION assets/*
+          cd "$GITHUB_WORKSPACE"
+          sha256sum nizamlar-shop-frontend.tar.gz > nizamlar-shop-frontend.tar.gz.sha256
+          cp "$WORK/package-lock.json" storefront-package-lock.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nizamlar-shop-frontend
+          path: |
+            nizamlar-shop-frontend.tar.gz
+            nizamlar-shop-frontend.tar.gz.sha256
+            storefront-package-lock.json
+          retention-days: 7
+  release:
+    if: github.ref == 'refs/heads/feat/cpanel-shopify-migration'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: nizamlar-shop-frontend
+          path: release
+      - name: Publish frontend candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c nizamlar-shop-frontend.tar.gz.sha256
+          tag="cpanel-frontend-$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" nizamlar-shop-frontend.tar.gz nizamlar-shop-frontend.tar.gz.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "cPanel frontend $GITHUB_SHA" \
+            --notes "Static React preview candidate. Not automatically approved."
