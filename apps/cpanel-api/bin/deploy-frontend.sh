@@ -24,7 +24,7 @@ read -r HASH NAME < nizamlar-shop-frontend.tar.gz.sha256
 printf '%s  %s\n' "$HASH" "$NAME" | sha256sum -c -
 tar -tzf "$NAME" > members
 [[ $(wc -l < members) -le 200 ]] || exit 1
-if grep -Ev '^(index\.html|REVISION|assets/[a-zA-Z0-9_-]+\.(js|css))$' members; then
+if grep -Ev '^(index\.html|REVISION|assets/[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*\.(js|css))$' members; then
   echo "Unexpected archive member"; exit 1
 fi
 [[ $(sort members | uniq -d | wc -l) -eq 0 ]] || exit 1
