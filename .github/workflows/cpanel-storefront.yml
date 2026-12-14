@@ -22,8 +22,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --no-tags origin 474f03b03636852822532011911f4507471f8bed
           WORK=$(mktemp -d)
           cp -R apps/cpanel-storefront/. "$WORK/"
+          git show 474f03b03636852822532011911f4507471f8bed:apps/storefront/public/tshirt3d/shirt_baked.glb > "$WORK/src/studio/shirt_baked.glb"
           cd "$WORK"
           if [ -f package-lock.json ]; then
             npm ci --no-audit --no-fund
