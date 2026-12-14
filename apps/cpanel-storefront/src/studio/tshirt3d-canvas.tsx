@@ -15,6 +15,14 @@ import * as THREE from "three"
 
 import modelUrl from "./shirt_baked.glb?inline"
 const MODEL_PATH = modelUrl
+export type PrintDesign = { image: string; x: number; y: number; size: number; angle: number; aspect: number; visible: boolean }
+function PrintLayer({design, back=false}: {design:PrintDesign; back?:boolean}) {
+  const texture=useTexture(design.image)
+  const map=useMemo(()=>{const t=texture.clone();t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t},[texture])
+  useEffect(()=>()=>map.dispose(),[map])
+  const width=design.size*Math.min(1,design.aspect), height=design.size*Math.min(1,1/design.aspect)
+  return <Decal position={[back?-design.x:design.x,design.y,back?-0.15:0.15]} rotation={[0,back?Math.PI:0,design.angle*Math.PI/180]} scale={[width,height,0.32]} map={map} depthTest={true} polygonOffsetFactor={-4}/>
+}
 
 function createBackdropShadowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas")
@@ -139,6 +147,8 @@ function ShirtMesh({
   fullDecal,
   autoRotate,
   rotationYOffsetRef,
+  frontDesign,
+  backDesign,
 }: {
   color: string
   isLogoTexture: boolean
@@ -147,6 +157,8 @@ function ShirtMesh({
   fullDecal: string
   autoRotate: boolean
   rotationYOffsetRef: React.MutableRefObject<number>
+  frontDesign?: PrintDesign
+  backDesign?: PrintDesign
 }) {
   const gltf = useGLTF(MODEL_PATH) as unknown as {
     nodes: { T_Shirt_male: THREE.Mesh }
@@ -268,7 +280,7 @@ function ShirtMesh({
           />
         )}
 
-        {isLogoTexture && (
+        {!frontDesign && isLogoTexture && (
           <Decal
             position={[0, 0.04, 0.15]}
             rotation={[0, 0, 0]}
@@ -277,6 +289,8 @@ function ShirtMesh({
             depthTest={false}
           />
         )}
+        {frontDesign?.visible && <PrintLayer design={frontDesign}/>}
+        {backDesign?.visible && <PrintLayer design={backDesign} back/>}
       </mesh>
     </group>
   )
@@ -292,6 +306,8 @@ export default function Tshirt3dCanvas({
   autoRotate,
   zoom,
   rotationYOffsetRef,
+  frontDesign,
+  backDesign,
   isVisible,
   onCanvasReady,
 }: {
@@ -304,6 +320,8 @@ export default function Tshirt3dCanvas({
   autoRotate: boolean
   zoom: number
   rotationYOffsetRef: React.MutableRefObject<number>
+  frontDesign?: PrintDesign
+  backDesign?: PrintDesign
   isVisible: boolean
   onCanvasReady?: (canvas: HTMLCanvasElement | null) => void
 }) {
@@ -331,6 +349,7 @@ export default function Tshirt3dCanvas({
       <ambientLight intensity={0.78} color="#FFFDF9" />
       <directionalLight position={[3.5, 5, 5]} intensity={1.65} color="#FFFBF2" />
       <directionalLight position={[-4, 3, 4]} intensity={0.75} color="#EFE5D4" />
+      <directionalLight position={[1, 3, -4]} intensity={1.2} color="#FFFDF9" />
       <directionalLight position={[0, -3, 2]} intensity={0.35} color="#D8C3A5" />
 
       <Suspense fallback={null}>
@@ -345,6 +364,8 @@ export default function Tshirt3dCanvas({
               fullDecal={fullDecal}
               autoRotate={autoRotate}
               rotationYOffsetRef={rotationYOffsetRef}
+              frontDesign={frontDesign}
+              backDesign={backDesign}
             />
           </Center>
         </CameraRig>
