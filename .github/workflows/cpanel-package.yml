@@ -9,7 +9,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Validate and package PHP
@@ -24,10 +24,38 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > package/REVISION
           tar -czf nizamlar-shop-api.tar.gz -C package health.php products.php cart.php REVISION
           sha256sum nizamlar-shop-api.tar.gz > nizamlar-shop-api.tar.gz.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: nizamlar-shop-api
           path: |
             nizamlar-shop-api.tar.gz
             nizamlar-shop-api.tar.gz.sha256
           retention-days: 7
+  release:
+    if: github.ref == 'refs/heads/feat/cpanel-shopify-migration'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: nizamlar-shop-api
+          path: release
+      - name: Publish versioned prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c nizamlar-shop-api.tar.gz.sha256
+          tag="cpanel-api-$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 0
+          fi
+          gh release create "$tag" nizamlar-shop-api.tar.gz nizamlar-shop-api.tar.gz.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "cPanel API $GITHUB_SHA" \
+            --notes "PHP syntax checked. Manual deployment candidate; not automatically installed."
