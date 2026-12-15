@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS customizer_settings (
+      id VARCHAR(64) PRIMARY KEY,
+      section_title TEXT NOT NULL,
+      section_subtitle TEXT NOT NULL,
+      badge_text VARCHAR(128) NOT NULL,
+      default_model_path TEXT NOT NULL DEFAULT '/models/nizamlar-tee.glb',
+      default_shirt_color VARCHAR(32) NOT NULL DEFAULT '#202020',
+      color_palette JSON DEFAULT '["#202020","#F4F1EA","#DED9CF","#D4AF37","#2E382E","#3B2820"]',
+      default_logo_url TEXT DEFAULT '/tshirt3d/nizamlar-logo-decal.png',
+      default_full_url TEXT DEFAULT '/tshirt3d/nizamlar-full-pattern.png',
+      logo_pos_x DECIMAL(16,6) DEFAULT 0,
+      logo_pos_y DECIMAL(16,6) DEFAULT 0.04,
+      logo_pos_z DECIMAL(16,6) DEFAULT 0.15,
+      logo_scale DECIMAL(16,6) DEFAULT 0.15,
+      max_file_size_mb INT DEFAULT 50,
+      allowed_formats JSON DEFAULT '["png","jpg","jpeg","webp","svg","pdf"]',
+      cta_button_text VARCHAR(128) DEFAULT 'Tasarımını Sepete Ekle',
+      secondary_button_text VARCHAR(128) DEFAULT '3D İncele',
+      is_published BOOLEAN DEFAULT true,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
