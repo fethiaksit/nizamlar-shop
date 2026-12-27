@@ -56,6 +56,8 @@ const SimpleProductsPage = () => {
   })
   const [formDirty, setFormDirty] = useState<boolean>(false)
   const [savingProduct, setSavingProduct] = useState<boolean>(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageUploadError, setImageUploadError] = useState("")
 
   const loadProducts = async () => {
     setLoading(true)
@@ -129,14 +131,15 @@ const SimpleProductsPage = () => {
 
   // Sade Düzenleme Modalını Aç
   const openEditModal = (prod: SimpleProduct) => {
+    setImageUploadError("")
     setIsCreatingNew(false)
     setEditProduct(prod)
     setFormData({
       title: prod.title,
       description: prod.description,
       thumbnail: prod.thumbnail,
-      priceTRY: String(prod.priceTRY || ""),
-      stockQuantity: String(prod.totalStock || ""),
+      priceTRY: String(prod.priceTRY ?? ""),
+      stockQuantity: String(prod.totalStock ?? 0),
       status: prod.status,
     })
     setFormDirty(false)
@@ -144,22 +147,74 @@ const SimpleProductsPage = () => {
 
   // Yeni Ürün Modalını Aç
   const openCreateModal = () => {
+    setImageUploadError("")
     setIsCreatingNew(true)
     setEditProduct(null)
     setFormData({
       title: "",
       description: "",
-      thumbnail: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=1000&auto=format&fit=crop",
-      priceTRY: "450",
-      stockQuantity: "100",
+      thumbnail: "",
+      priceTRY: "",
+      stockQuantity: "0",
       status: "published",
     })
     setFormDirty(false)
   }
 
+  const handleUploadImage = async (file: File) => {
+    setImageUploadError("")
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setImageUploadError("JPG, PNG veya WebP biçiminde bir görsel seçin.")
+      return
+    }
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setImageUploadError("Görsel boş olmamalı ve 5 MB sınırını aşmamalıdır.")
+      return
+    }
+    setUploadingImage(true)
+    try {
+      const body = new FormData()
+      body.append("files", file)
+      const response = await fetch("/admin/uploads", {
+        method: "POST",
+        credentials: "include",
+        body,
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        throw new Error(response.status === 413
+          ? "Sunucu dosya boyutunu kabul etmedi. Daha küçük bir görsel deneyin."
+          : data?.message || "Görsel yüklenemedi (" + response.status + ").")
+      }
+      const raw = data?.files?.[0]?.url
+      if (typeof raw !== "string" || !raw.trim()) {
+        throw new Error("Sunucu geçerli bir görsel adresi döndürmedi.")
+      }
+      const url = new URL(raw, "https://api-shop.nizamlarbaski.com")
+      if (["localhost", "127.0.0.1", "[::1]", "api-shop.nizamlarbaski.com"].includes(url.hostname)) {
+        if (!url.pathname.startsWith("/static/")) {
+          throw new Error("Dosya sunucusu herkese açık olmayan bir adres döndürdü.")
+        }
+        url.protocol = "https:"
+        url.hostname = "api-shop.nizamlarbaski.com"
+        url.port = ""
+      }
+      if (url.protocol !== "https:" || url.username || url.password) {
+        throw new Error("Dosya sunucusu güvenli bir görsel adresi döndürmedi.")
+      }
+      setFormData((previous) => ({ ...previous, thumbnail: url.href }))
+      setFormDirty(true)
+    } catch (error) {
+      setImageUploadError(error instanceof Error ? error.message : "Görsel yüklenemedi.")
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   // Sade Ürün Kaydet
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (uploadingImage || savingProduct) return
     if (!formData.title.trim()) {
       setFeedback({ type: "error", text: "Ürün adı boş bırakılamaz." })
       return
@@ -220,6 +275,7 @@ const SimpleProductsPage = () => {
 
   // Modal kapatma koruması (Kaydedilmemiş değişiklik kontrolü)
   const handleCloseEditModal = () => {
+    if (uploadingImage || savingProduct) return
     if (formDirty) {
       if (!window.confirm("Kaydedilmemiş değişiklikler var. Çıkmak istediğinizden emin misiniz?")) {
         return
@@ -440,7 +496,7 @@ const SimpleProductsPage = () => {
 
                         {/* Mağazada Gör */}
                         <a
-                          href={`http://localhost:8000/products/${prod.handle}`}
+                          href={`https://shop.nizamlarbaski.com/tr/products/${encodeURIComponent(prod.handle)}`}
                           target="_blank"
                           rel="noreferrer"
                           title="Mağazada Önizle"
@@ -633,16 +689,36 @@ const SimpleProductsPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-ui-fg-base mb-1">Ürün Fotoğrafı (URL)</label>
+                  <label className="block text-xs font-bold text-ui-fg-base mb-1">Ürün Fotoğrafı</label>
                   <div className="flex gap-3 items-center">
                     <img
                       src={formData.thumbnail || "https://placehold.co/120x120/222325/FFFFFF?text=Görsel"}
                       alt="Önizleme"
                       className="w-16 h-16 rounded-xl border border-ui-border-base object-cover bg-ui-bg-subtle shrink-0"
                     />
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <label className="block text-xs font-semibold">
+                        Bilgisayardan Görsel Yükle
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingImage || savingProduct}
+                          onChange={(e) => {
+                            const file = e.currentTarget.files?.[0]
+                            e.currentTarget.value = ""
+                            if (file) void handleUploadImage(file)
+                          }}
+                          className="block w-full mt-1 text-xs text-ui-fg-muted file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-ui-bg-subtle file:font-semibold file:cursor-pointer disabled:opacity-50"
+                        />
+                      </label>
+                      <span className="block text-[11px] text-ui-fg-muted">
+                        {uploadingImage ? "Görsel yükleniyor..." : "JPG, PNG, WebP · En fazla 5 MB"}
+                      </span>
+                      {imageUploadError && <p role="alert" className="text-xs text-ui-fg-error">{imageUploadError}</p>}
                       <input
                         type="url"
+                        disabled={uploadingImage || savingProduct}
+                        aria-label="Ürün görseli bağlantısı"
                         value={formData.thumbnail}
                         onChange={(e) => {
                           setFormData({ ...formData, thumbnail: e.target.value })
@@ -652,7 +728,7 @@ const SimpleProductsPage = () => {
                         className="w-full px-3.5 py-2 rounded-xl text-xs border border-ui-border-base bg-ui-bg-field text-ui-fg-base focus:outline-none focus:ring-2 focus:ring-[#B29460]"
                       />
                       <span className="text-[11px] text-ui-fg-muted mt-1 block">
-                        Görsel Kütüphanesindeki veya web üzerindeki fotoğraf bağlantısını yapıştırın.
+                        İsterseniz doğrudan bir görsel bağlantısı da girebilirsiniz.
                       </span>
                     </div>
                   </div>
@@ -743,7 +819,7 @@ const SimpleProductsPage = () => {
               <div className="mt-4 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4 border-t border-ui-border-base">
                 {editProduct && (
                   <a
-                    href={`http://localhost:8000/products/${editProduct.handle}`}
+                    href={`https://shop.nizamlarbaski.com/tr/products/${encodeURIComponent(editProduct.handle)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B29460] hover:underline"
@@ -764,10 +840,10 @@ const SimpleProductsPage = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={savingProduct}
+                    disabled={savingProduct || uploadingImage}
                     className="px-6 py-2.5 rounded-xl font-bold text-xs bg-[#222325] hover:bg-[#49372E] text-[#FFFFFF] dark:bg-ui-bg-component dark:hover:bg-ui-bg-field dark:text-ui-fg-base dark:border dark:border-ui-border-base shadow-sm transition-all disabled:opacity-50"
                   >
-                    {savingProduct ? "Kaydediliyor..." : isCreatingNew ? "Ürünü Oluştur" : "Değişiklikleri Kaydet"}
+                    {uploadingImage ? "Görsel yükleniyor..." : savingProduct ? "Kaydediliyor..." : isCreatingNew ? "Ürünü Oluştur" : "Değişiklikleri Kaydet"}
                   </button>
                 </div>
               </div>

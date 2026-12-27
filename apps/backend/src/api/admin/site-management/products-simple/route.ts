@@ -1,4 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
+import { createProductsWorkflow, createInventoryLevelsWorkflow, updateProductsWorkflow } from "@medusajs/medusa/core-flows"
+import { randomUUID } from "node:crypto"
 import { pgPool } from "../../../../lib/db"
 import { notifyStorefrontSync } from "../../../../lib/storefront-sync"
 
@@ -147,6 +150,9 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
           WHERE pv.product_id = $1 ${variantId ? "AND pv.id = $2" : ""};
         `
         const psetsRes = await pgPool.query(psetsQuery, variantId ? [productId, variantId] : [productId])
+        if (!psetsRes.rows.length) {
+          return res.status(409).json({ error: "Ürün varyantı veya fiyat bağlantısı eksik. Standart Ürünler ekranından onarın." })
+        }
         for (const row of psetsRes.rows) {
           await pgPool.query(
             `
@@ -174,93 +180,120 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       })
     }
 
-    // Yeni Sade Ürün Ekleme
+    // Use Medusa workflows so sales-channel, shipping, price and inventory
+    // links and product events are created by the commerce modules.
     const { title, description, thumbnail, priceTRY, stockQuantity, status } = body
-    if (!title) {
+    if (typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ error: "Ürün adı zorunludur." })
     }
+    if (typeof priceTRY !== "number" || !Number.isFinite(priceTRY) || priceTRY < 0 ||
+        !Number.isSafeInteger(stockQuantity) || stockQuantity < 0) {
+      return res.status(400).json({ error: "Geçerli satış fiyatı ve stok adedi girin." })
+    }
+    if (status !== "draft" && status !== "published" && status !== undefined) {
+      return res.status(400).json({ error: "Geçersiz ürün durumu." })
+    }
+    const handle = title.trim().toLocaleLowerCase("tr-TR")
+      .replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `urun-${randomUUID().slice(0, 8)}`
 
-    const prodId = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-    const handle = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "") || `urun-${Date.now()}`
-
-    // Ürün ekle
-    await pgPool.query(
-      `
-      INSERT INTO product (id, title, description, thumbnail, handle, status, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW());
-      `,
-      [prodId, title, description || "", thumbnail || "", handle, status || "published"]
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data: stores } = await query.graph({
+      entity: "store", fields: ["id", "default_sales_channel_id"],
+    })
+    const channelId = stores[0]?.default_sales_channel_id
+    if (!channelId) {
+      return res.status(409).json({ error: "Varsayılan satış kanalı bulunamadı." })
+    }
+    const { data: channels } = await query.graph({
+      entity: "sales_channel", fields: ["id", "stock_locations.id", "stock_locations.name"],
+      filters: { id: channelId },
+    })
+    const locations = (channels[0] as unknown as {
+      stock_locations?: { id: string; name?: string }[]
+    })?.stock_locations || []
+    const namedLocations = locations.filter((location) => location.name?.toLowerCase().includes("nizamlar"))
+    const location = locations.length === 1 ? locations[0] : namedLocations.length === 1 ? namedLocations[0] : undefined
+    if (!location) {
+      return res.status(409).json({ error: "Satış kanalına ait tek bir stok konumu belirlenemedi. Ayarlar → Konumlar bölümünü kontrol edin." })
+    }
+    const { data: profiles } = await query.graph({
+      entity: "shipping_profile", fields: ["id", "type"],
+    })
+    const defaults = profiles.filter((profile) => profile.type === "default")
+    const profile = defaults.length === 1 ? defaults[0] : profiles.length === 1 ? profiles[0] : undefined
+    if (!profile) {
+      return res.status(409).json({ error: "Varsayılan kargo profili bulunamadı." })
+    }
+    const existing = await pgPool.query(
+      "SELECT id FROM product WHERE handle = $1 AND deleted_at IS NULL",
+      [handle]
     )
+    if (existing.rowCount) {
+      return res.status(409).json({ error: "Bu ürün adresi zaten mevcut. Ürün adını değiştirin veya var olan ürünü düzenleyin." })
+    }
 
-    // Temel Standart Varyant ekle
-    const varId = `variant_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-    await pgPool.query(
-      `
-      INSERT INTO product_variant (id, product_id, title, sku, manage_inventory, created_at, updated_at)
-      VALUES ($1, $2, 'Standart', $3, true, NOW(), NOW());
-      `,
-      [varId, prodId, `SKU-${Date.now().toString().slice(-6)}`]
-    )
-
-    // Fiyat seti & Fiyat ekle
-    const priceSetId = `pset_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-    await pgPool.query(`INSERT INTO price_set (id, created_at, updated_at) VALUES ($1, NOW(), NOW());`, [priceSetId])
-    await pgPool.query(
-      `
-      INSERT INTO product_variant_price_set (id, variant_id, price_set_id, created_at, updated_at)
-      VALUES ($1, $2, $3, NOW(), NOW());
-      `,
-      [`pvps_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, varId, priceSetId]
-    )
-
-    const finalPrice = typeof priceTRY === "number" ? priceTRY : 0
-    await pgPool.query(
-      `
-      INSERT INTO price (id, price_set_id, currency_code, amount, raw_amount, rules_count, created_at, updated_at)
-      VALUES ($1, $2, 'try', $3, jsonb_build_object('value', $3::text, 'precision', 20), 0, NOW(), NOW());
-      `,
-      [`price_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, priceSetId, finalPrice]
-    )
-
-    // Stok ekle
-    const initialStock = typeof stockQuantity === "number" ? stockQuantity : 100
-    const iitemId = `iitem_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-    await pgPool.query(
-      `
-      INSERT INTO inventory_item (id, sku, title, created_at, updated_at)
-      VALUES ($1, $2, $3, NOW(), NOW());
-      `,
-      [iitemId, `SKU-${Date.now().toString().slice(-6)}`, title]
-    )
-    await pgPool.query(
-      `
-      INSERT INTO product_variant_inventory_item (id, variant_id, inventory_item_id, required_quantity, created_at, updated_at)
-      VALUES ($1, $2, $3, 1, NOW(), NOW());
-      `,
-      [`pvii_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, varId, iitemId]
-    )
-
-    // Default location bul veya ekle
-    const locRes = await pgPool.query(`SELECT id FROM stock_location LIMIT 1;`)
-    const locId = locRes.rows[0]?.id || `sloc_${Date.now()}`
-    await pgPool.query(
-      `
-      INSERT INTO inventory_level (id, inventory_item_id, location_id, stocked_quantity, raw_stocked_quantity, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, jsonb_build_object('value', $4::text, 'precision', 20), NOW(), NOW());
-      `,
-      [`ilev_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, iitemId, locId, initialStock]
-    )
-
-    // Storefront senkronizasyonu
-    await notifyStorefrontSync({ productId: prodId, handle })
-
+    // Draft until inventory is set; a failed second workflow must never leave
+    // a partially configured published item.
+    const { result: products } = await createProductsWorkflow(req.scope).run({
+      input: { products: [{
+        title: title.trim(),
+        handle,
+        description: typeof description === "string" ? description : "",
+        thumbnail: typeof thumbnail === "string" && thumbnail ? thumbnail : undefined,
+        images: typeof thumbnail === "string" && thumbnail ? [{ url: thumbnail }] : [],
+        status: ProductStatus.DRAFT,
+        shipping_profile_id: profile.id,
+        sales_channels: [{ id: channelId }],
+        options: [{ title: "Seçenek", values: ["Standart"] }],
+        variants: [{
+          title: "Standart",
+          sku: `SKU-${randomUUID().slice(0, 12)}`,
+          manage_inventory: true,
+          options: { "Seçenek": "Standart" },
+          prices: [{ currency_code: "try", amount: priceTRY }],
+        }],
+      }] },
+    })
+    const product = products[0]
+    try {
+      const { data: created } = await query.graph({
+        entity: "product", fields: ["id", "variants.inventory_items.inventory.id"],
+        filters: { id: product.id },
+      })
+      const variants = (created[0] as unknown as {
+        variants?: { inventory_items?: { inventory?: { id: string } }[] }[]
+      })?.variants || []
+      const inventoryIds = [...new Set(variants.flatMap((variant) =>
+        (variant.inventory_items || []).flatMap((item) => item.inventory?.id ? [item.inventory.id] : [])
+      ))]
+      if (inventoryIds.length !== 1) {
+        throw new Error("Varyant envanter bağlantısı doğrulanamadı.")
+      }
+      await createInventoryLevelsWorkflow(req.scope).run({
+        input: { inventory_levels: [{
+          inventory_item_id: inventoryIds[0],
+          location_id: location.id,
+          stocked_quantity: stockQuantity,
+        }] },
+      })
+      if (status !== "draft") {
+        await updateProductsWorkflow(req.scope).run({
+          input: { products: [{ id: product.id, status: ProductStatus.PUBLISHED }] },
+        })
+      }
+    } catch (error) {
+      console.error("[QuickProducts] Product remains draft", product.id, error)
+      return res.status(500).json({
+        error: "Ürün taslak olarak oluşturuldu; stok veya yayınlama tamamlanamadı. Ürünü standart Ürünler ekranından kontrol edin.",
+        productId: product.id,
+      })
+    }
+    await notifyStorefrontSync({ productId: product.id, handle })
     return res.status(201).json({
       success: true,
       message: "Ürün başarıyla oluşturuldu.",
-      product: { id: prodId, title, handle, priceTRY: finalPrice, totalStock: initialStock },
+      product: { id: product.id, title: title.trim(), handle, priceTRY, totalStock: stockQuantity },
     })
   } catch (err: any) {
     return res.status(500).json({ error: err.message || "İşlem sırasında hata oluştu" })
