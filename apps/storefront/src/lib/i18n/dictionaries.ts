@@ -2,6 +2,7 @@ import { dtfFirstEn, dtfFirstTr } from "./dtf-first"
 import { accountEn, accountTr } from "./account"
 import { contentEn, contentTr } from "./content"
 import { phraseEn, phraseTr } from "./phrases"
+import { checkoutEn, checkoutTr } from "./checkout"
 export type Locale = "en" | "tr"
 
 const en = {
@@ -9,6 +10,7 @@ const en = {
   ...phraseEn,
   ...contentEn,
   ...accountEn,
+  ...checkoutEn,
   home: "Home",
   shopTransfers: "Shop Transfers",
   customTransfers: "Custom Transfers",
@@ -111,6 +113,7 @@ const tr: Record<keyof typeof en, string> = {
   ...phraseTr,
   ...contentTr,
   ...accountTr,
+  ...checkoutTr,
   home: "Ana Sayfa",
   shopTransfers: "DTF Baskılar",
   customTransfers: "Özel Baskılar",

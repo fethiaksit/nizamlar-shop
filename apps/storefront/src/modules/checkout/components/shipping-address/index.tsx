@@ -1,4 +1,5 @@
-import { TranslatedText } from "@lib/i18n/client"
+import { translateText } from "@lib/i18n/dictionaries"
+import { TranslatedText, useTranslation } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
 import { Container } from "@modules/common/components/ui"
 import Checkbox from "@modules/common/components/checkbox"
@@ -24,6 +25,8 @@ const ShippingAddress = ({
   checked: boolean
   onChange: () => void
 }) => {
+  const { locale } = useTranslation()
+  const labelFor = (text: string) => translateText(locale, text)
   const [formData, setFormData] = useState<Record<string, string>>({
     "shipping_address.first_name": cart?.shipping_address?.first_name || "",
     "shipping_address.last_name": cart?.shipping_address?.last_name || "",
@@ -105,7 +108,9 @@ const ShippingAddress = ({
       {customer && (addressesInRegion?.length || 0) > 0 && (
         <Container className="mb-6 flex flex-col gap-y-4 p-5">
           <p className="text-small-regular">
-            {`Hi ${customer.first_name}, do you want to use one of your saved addresses?`}
+            {locale === "tr"
+              ? `Merhaba ${customer.first_name}, kayıtlı adreslerinizden birini kullanmak ister misiniz?`
+              : `Hi ${customer.first_name}, do you want to use one of your saved addresses?`}
           </p>
           <AddressSelect
             addresses={customer.addresses}
@@ -120,7 +125,7 @@ const ShippingAddress = ({
       )}
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="First name"
+          label={labelFor("First name")}
           name="shipping_address.first_name"
           autoComplete="given-name"
           value={formData["shipping_address.first_name"]}
@@ -129,7 +134,7 @@ const ShippingAddress = ({
           data-testid="shipping-first-name-input"
         />
         <Input
-          label="Last name"
+          label={labelFor("Last name")}
           name="shipping_address.last_name"
           autoComplete="family-name"
           value={formData["shipping_address.last_name"]}
@@ -138,7 +143,7 @@ const ShippingAddress = ({
           data-testid="shipping-last-name-input"
         />
         <Input
-          label="Address"
+          label={labelFor("Address")}
           name="shipping_address.address_1"
           autoComplete="address-line1"
           value={formData["shipping_address.address_1"]}
@@ -147,7 +152,7 @@ const ShippingAddress = ({
           data-testid="shipping-address-input"
         />
         <Input
-          label="Company"
+          label={labelFor("Company")}
           name="shipping_address.company"
           value={formData["shipping_address.company"]}
           onChange={handleChange}
@@ -157,8 +162,8 @@ const ShippingAddress = ({
         <Input
           label={
             formData["shipping_address.country_code"]?.toLowerCase() === "us"
-              ? "ZIP code (5-digit or ZIP+4)"
-              : "Postal code"
+              ? labelFor("ZIP code (5-digit or ZIP+4)")
+              : labelFor("Postal code")
           }
           name="shipping_address.postal_code"
           autoComplete="postal-code"
@@ -169,7 +174,7 @@ const ShippingAddress = ({
           }
           title={
             formData["shipping_address.country_code"]?.toLowerCase() === "us"
-              ? "Enter a valid 5-digit US ZIP code (e.g. 75001 or 75001-1234)"
+              ? labelFor("Enter a valid 5-digit US ZIP code (e.g. 75001 or 75001-1234)")
               : undefined
           }
           value={formData["shipping_address.postal_code"]}
@@ -178,7 +183,7 @@ const ShippingAddress = ({
           data-testid="shipping-postal-code-input"
         />
         <Input
-          label="City"
+          label={labelFor("City")}
           name="shipping_address.city"
           autoComplete="address-level2"
           value={formData["shipping_address.city"]}
@@ -199,7 +204,7 @@ const ShippingAddress = ({
           <div className="flex flex-col">
             <select
               name="shipping_address.province"
-              aria-label="US State"
+              aria-label={labelFor("US State")}
               autoComplete="address-level1"
               required
               value={formData["shipping_address.province"]}
@@ -217,7 +222,7 @@ const ShippingAddress = ({
           </div>
         ) : (
           <Input
-            label="State / Province"
+            label={labelFor("State / Province")}
             name="shipping_address.province"
             autoComplete="address-level1"
             value={formData["shipping_address.province"]}
@@ -239,7 +244,7 @@ const ShippingAddress = ({
       )}
       <div className="my-8">
         <Checkbox
-          label="Billing address same as shipping address"
+          label={labelFor("Billing address same as shipping address")}
           name="same_as_billing"
           checked={checked}
           onChange={onChange}
@@ -248,10 +253,10 @@ const ShippingAddress = ({
       </div>
       <div className="grid grid-cols-2 gap-4 mb-4">
         <Input
-          label="Email"
+          label={labelFor("Email")}
           name="email"
           type="email"
-          title="Enter a valid email address."
+          title={labelFor("Enter a valid email address.")}
           autoComplete="email"
           value={formData.email}
           onChange={handleChange}
@@ -259,7 +264,7 @@ const ShippingAddress = ({
           data-testid="shipping-email-input"
         />
         <Input
-          label="Phone"
+          label={labelFor("Phone")}
           name="shipping_address.phone"
           autoComplete="tel"
           value={formData["shipping_address.phone"]}

@@ -53,6 +53,13 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
     meta.dtf_transfer === "true" ||
     Boolean(meta.dtf_product_type)
 
+  const product = (item as HttpTypes.StoreCartLineItem & {
+    product?: Pick<HttpTypes.StoreProduct, "thumbnail" | "images">
+  }).product
+  const image = item.thumbnail || item.variant?.product?.thumbnail || product?.thumbnail
+  const images = item.variant?.product?.images?.length ? item.variant.product.images : product?.images
+  const hasImage = Boolean(image || images?.some((entry) => entry.url))
+
   return (
     <Table.Row className="w-full" data-testid="product-row">
       <Table.Cell className="!pl-0 p-4 w-24">
@@ -63,11 +70,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             "small:w-24 w-12": type === "full",
           })}
         >
-          <Thumbnail
-            thumbnail={item.thumbnail}
-            images={item.variant?.product?.images}
-            size="square"
-          />
+          {!hasImage && (isDtfTransfer || item.product_handle === "dtf-gang-sheets") ? (
+            <div className="aspect-square w-full rounded-md border border-brand-gold/50 bg-brand-cream flex flex-col items-center justify-center text-brand-anthracite" role="img" aria-label="DTF transfer film">
+              <span className="h-3 w-8 rounded-full border border-brand-gold bg-white" />
+              <span className="text-[10px] font-bold">DTF</span>
+            </div>
+          ) : (
+            <Thumbnail thumbnail={image} images={images} size="square" alt={item.product_title || ""} />
+          )}
         </LocalizedClientLink>
       </Table.Cell>
 
