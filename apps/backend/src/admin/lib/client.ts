@@ -15,7 +15,7 @@ export async function adminFetch<T = any>(
     const json = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      return { error: json.message || `İşlem başarısız oldu (${res.status})` }
+      return { error: (typeof json.error === "string" && json.error) || (typeof json.message === "string" && json.message) || `İşlem başarısız oldu (${res.status})` }
     }
 
     return { data: json }

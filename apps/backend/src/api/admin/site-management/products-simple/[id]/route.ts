@@ -1,4 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { pgPool } from "../../../../../lib/db"
 import { notifyStorefrontSync } from "../../../../../lib/storefront-sync"
 
@@ -67,6 +69,32 @@ export const PUT = async (req: MedusaRequest, res: MedusaResponse) => {
 
     if (!title) {
       return res.status(400).json({ error: "Ürün adı boş bırakılamaz." })
+    }
+
+    // Keep the selected thumbnail in the actual product gallery as well.
+    // Preserve existing image IDs (and therefore variant image associations).
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "product",
+      fields: ["id", "thumbnail", "images.id", "images.url"],
+      filters: { id },
+    })
+    const current = data[0] as unknown as {
+      id: string; thumbnail?: string; images?: { id: string; url: string }[]
+    } | undefined
+    if (!current) {
+      return res.status(404).json({ error: "Ürün bulunamadı." })
+    }
+    if (typeof thumbnail === "string" && thumbnail.trim() && thumbnail !== current.thumbnail) {
+      const images = current.images || []
+      const selected = images.find((image) => image.url === thumbnail)
+      await updateProductsWorkflow(req.scope).run({
+        input: { products: [{
+          id,
+          thumbnail,
+          images: [selected || { url: thumbnail }, ...images.filter((image) => image.url !== thumbnail)],
+        }] },
+      })
     }
 
     // Ürün temel bilgilerini güncelle
