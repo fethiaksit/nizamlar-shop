@@ -1,3 +1,5 @@
+import { useTranslation } from "@lib/i18n/client"
+import { translateText } from "@lib/i18n/dictionaries"
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
 
 import NativeSelect, {
@@ -11,6 +13,7 @@ const CountrySelect = forwardRef<
     region?: HttpTypes.StoreRegion
   }
 >(({ placeholder = "Country", region, defaultValue, ...props }, ref) => {
+  const { locale } = useTranslation()
   const innerRef = useRef<HTMLSelectElement>(null)
 
   useImperativeHandle<HTMLSelectElement | null, HTMLSelectElement | null>(
@@ -25,14 +28,16 @@ const CountrySelect = forwardRef<
 
     return region.countries?.map((country) => ({
       value: country.iso_2,
-      label: country.display_name,
+      label: country.iso_2?.toLowerCase() === "tr" && locale === "tr"
+        ? "Türkiye"
+        : country.display_name,
     }))
-  }, [region])
+  }, [region, locale])
 
   return (
     <NativeSelect
       ref={innerRef}
-      placeholder={placeholder}
+      placeholder={translateText(locale, placeholder)}
       defaultValue={defaultValue}
       {...props}
     >
