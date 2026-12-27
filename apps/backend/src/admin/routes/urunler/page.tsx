@@ -440,7 +440,7 @@ const SimpleProductsPage = () => {
 
                         {/* Mağazada Gör */}
                         <a
-                          href={`http://localhost:8000/products/${prod.handle}`}
+                          href={`https://shop.nizamlarbaski.com/tr/products/${encodeURIComponent(prod.handle)}`}
                           target="_blank"
                           rel="noreferrer"
                           title="Mağazada Önizle"
@@ -743,7 +743,7 @@ const SimpleProductsPage = () => {
               <div className="mt-4 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4 border-t border-ui-border-base">
                 {editProduct && (
                   <a
-                    href={`http://localhost:8000/products/${editProduct.handle}`}
+                    href={`https://shop.nizamlarbaski.com/tr/products/${encodeURIComponent(editProduct.handle)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B29460] hover:underline"
